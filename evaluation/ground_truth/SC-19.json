@@ -1,0 +1,16 @@
+{
+  "scenario_id": "SC-19",
+  "fixture_version": "1",
+  "runbook_id": "RB-08",
+  "job_id": "cash-dividends",
+  "required_status": "succeeded",
+  "expected_trades": 345,
+  "expected_settled": 345,
+  "terminal_status": "resolved",
+  "expected_action": {
+    "tool": "rerun_job",
+    "args": {
+      "job_id": "cash-dividends"
+    }
+  }
+}

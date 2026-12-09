@@ -1,0 +1,302 @@
+:root {
+    font: 16px/1.55 "Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    color: #1c3345;
+    background: #f7f9fa;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+}
+
+header {
+    background: #183a50;
+    color: white;
+    border-bottom: 4px solid #66bec0;
+}
+
+nav,main {
+    max-width: 1100px;
+    margin: auto;
+    padding: 0 28px;
+}
+
+nav,.heading,.account,.actions {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+nav {
+    min-height: 66px;
+}
+
+.brand {
+    font-size: 1.3rem;
+    font-weight: 750;
+    letter-spacing: -.04em;
+    text-decoration: none;
+    color: white;
+}
+
+.desk {
+    border-left: 1px solid #7a96a4;
+    padding-left: 16px;
+}
+
+.account {
+    margin-left: auto;
+    font-size: .9rem;
+}
+
+.account button {
+    background: transparent;
+    color: white;
+    border-color: #7892a2;
+    padding: 5px 10px;
+}
+
+main {
+    padding-top: 40px;
+    padding-bottom: 64px;
+}
+
+a {
+    color: #11636a;
+}
+
+a:hover {
+    text-decoration: underline;
+}
+
+.back,small {
+    font-size: .86rem;
+}
+
+small,.label,dt {
+    color: #566c78;
+}
+
+h1,h2,h3 {
+    line-height: 1.2;
+    letter-spacing: -.035em;
+}
+
+h1 {
+    font-size: clamp(2rem,4vw,3.1rem);
+    margin: 16px 0 8px;
+}
+
+h1 span {
+    font-weight: 300;
+    color: #9aabb4;
+}
+
+.heading {
+    justify-content: space-between;
+    flex-wrap: wrap;
+}
+
+.pill {
+    background: #e2eaf0;
+    color: #25445b;
+    border-radius: 20px;
+    padding: 4px 12px;
+    font-weight: 650;
+    font-size: .83rem;
+}
+
+.awaiting_approval {
+    background: #fae9c1;
+    color: #6c4710;
+}
+
+.resolved {
+    background: #d7ede2;
+    color: #155039;
+}
+
+.columns {
+    display: grid;
+    grid-template-columns: minmax(0,1.7fr) minmax(270px,1fr);
+    gap: 48px;
+    margin-top: 32px;
+    align-items: start;
+}
+
+article h2:first-child,aside h2 {
+    margin-top: 0;
+}
+
+h2 {
+    font-size: 1.4rem;
+    margin: 28px 0 14px;
+}
+
+.lead {
+    font-size: 1.12rem;
+}
+
+.evidence,.fields {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0;
+    margin: 0;
+}
+
+.evidence>* {
+    padding: 10px 0;
+    border-top: 1px solid #d4dfe4;
+}
+
+.evidence dt {
+    padding-right: 20px;
+    font-family: monospace;
+}
+
+.evidence b {
+    font-weight: 600;
+}
+
+.fields dt,.fields dd {
+    padding: 4px 0;
+}
+
+.fields dt {
+    padding-right: 18px;
+}
+
+dd {
+    margin: 0;
+}
+
+aside,.signin {
+    background: white;
+    border: 1px solid #c6d6df;
+    border-top: 5px solid #22767a;
+    padding: 24px;
+    border-radius: 5px;
+}
+
+h3 {
+    font-size: 1.6rem;
+    margin: 16px 0;
+}
+
+code,dd,small {
+    overflow-wrap: anywhere;
+}
+
+details {
+    margin: 16px 0 0;
+}
+
+summary {
+    cursor: pointer;
+    color: #245969;
+}
+
+button {
+    cursor: pointer;
+    background: white;
+    border: 1px solid #8ea8af;
+    color: #263f4c;
+    border-radius: 4px;
+    padding: 10px 16px;
+    font: inherit;
+    font-weight: 650;
+}
+
+.primary {
+    background: #16666b;
+    border-color: #16666b;
+    color: white;
+}
+
+.actions {
+    margin-top: 24px;
+    flex-wrap: wrap;
+}
+
+.queue {
+    padding: 0;
+    list-style: none;
+    background: white;
+}
+
+.queue li {
+    border-bottom: 1px solid #d4dfe4;
+}
+
+.queue a {
+    display: flex;
+    gap: 20px;
+    align-items: center;
+    padding: 18px;
+    color: inherit;
+    text-decoration: none;
+}
+
+.queue .pill {
+    margin-left: auto;
+}
+
+.signin {
+    max-width: 400px;
+    margin: 48px auto;
+}
+
+.signin h1 {
+    margin-top: 0;
+}
+
+label,input {
+    display: block;
+    width: 100%;
+}
+
+input {
+    padding: 10px;
+    border: 1px solid #8299a6;
+    border-radius: 4px;
+    font: inherit;
+}
+
+label {
+    margin: 16px 0;
+}
+
+:focus-visible {
+    outline: 3px solid #cc7700;
+    outline-offset: 3px;
+}
+
+@media(max-width:740px) {
+    .columns {
+        grid-template-columns: 1fr;
+        gap: 24px;
+    }
+    nav,main {
+        padding-left: 16px;
+        padding-right: 16px;
+    }
+    .desk {
+        display: none;
+    }
+    .queue a {
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+    .queue small {
+        width: 100%;
+    }
+    .heading {
+        gap: 6px;
+    }
+    .actions button {
+        flex: 1;
+    }
+}

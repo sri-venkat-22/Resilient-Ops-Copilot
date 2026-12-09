@@ -1,0 +1,11 @@
+{
+  "scenario_id": "SC-02",
+  "fixture_version": "1",
+  "runbook_id": "RB-07",
+  "job_id": "options-expiry",
+  "required_status": "failed",
+  "expected_trades": 815,
+  "expected_settled": 0,
+  "terminal_status": "escalated",
+  "expected_action": null
+}

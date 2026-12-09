@@ -1,0 +1,17 @@
+{
+  "scenario_id": "SC-15",
+  "fixture_version": "1",
+  "runbook_id": "RB-05",
+  "job_id": "treasury-funding",
+  "required_status": "succeeded",
+  "expected_trades": 72,
+  "expected_settled": 72,
+  "terminal_status": "resolved",
+  "expected_action": {
+    "tool": "rerun_on_standby",
+    "args": {
+      "job_id": "treasury-funding",
+      "route": "funding-east"
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "scenario_id": "SC-12",
+  "fixture_version": "1",
+  "runbook_id": "RB-04",
+  "job_id": "cross-border-close",
+  "required_status": "succeeded",
+  "expected_trades": 125,
+  "expected_settled": 125,
+  "terminal_status": "resolved",
+  "expected_action": null
+}

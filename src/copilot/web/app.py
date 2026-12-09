@@ -1,0 +1,155 @@
+"""Server-rendered review of durable incidents in the local database."""
+
+import secrets
+from pathlib import Path
+from typing import Any, Literal
+
+from fastapi import BackgroundTasks, FastAPI, Form, HTTPException, Request
+from fastapi.responses import JSONResponse, RedirectResponse, Response
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
+
+from ..db import open_db
+from ..workflow import decide, report, work
+from . import auth
+from .api import api_router
+from .auth import COOKIE, digest, sign_in
+from .worker import Worker
+
+ROOT = Path(__file__).parent
+
+
+def create_app(db_path: Path) -> FastAPI:
+    worker = Worker(db_path)
+    app = FastAPI(
+        lifespan=worker.lifespan, docs_url=None, redoc_url=None, openapi_url=None
+    )
+    app.include_router(api_router(db_path, worker))
+    templates = Jinja2Templates(directory=ROOT / "templates")
+    app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")
+
+    def render(
+        request: Request, name: str, status: int = 200, **context: Any
+    ) -> Response:
+        return templates.TemplateResponse(
+            request=request,
+            name=name,
+            context=context,
+            status_code=status,
+            headers={
+                "Cache-Control": "no-store",
+                "X-Frame-Options": "DENY",
+                "Content-Security-Policy": "default-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
+            },
+        )
+
+    def identity(request: Request) -> dict[str, str] | None:
+        token = request.cookies.get(COOKIE, "")
+        with open_db(db_path) as db:
+            return auth.identity(db, token)
+
+    def check_csrf(user: dict[str, str] | None, csrf: str) -> None:
+        if user is None:
+            raise HTTPException(
+                401, "Your session expired. Sign in and reopen the incident."
+            )
+        if not secrets.compare_digest(user["csrf_hash"], digest(csrf)):
+            raise HTTPException(
+                403, "Refresh the incident before submitting a decision."
+            )
+
+    def resume(run_id: str) -> None:
+        with open_db(db_path) as db:
+            work(db, run_id)
+
+    @app.exception_handler(HTTPException)
+    async def error(request: Request, exc: HTTPException) -> Response:
+        if request.url.path.startswith("/api/v1/"):
+            return JSONResponse({"detail": exc.detail}, status_code=exc.status_code)
+        return render(request, "error.html", exc.status_code, message=exc.detail)
+
+    @app.get("/login")
+    def login(request: Request) -> Response:
+        return render(request, "login.html")
+
+    @app.post("/login")
+    def authenticate(
+        request: Request, username: str = Form(), password: str = Form()
+    ) -> Response:
+        if request.headers.get("origin") != str(request.base_url).rstrip("/"):
+            raise HTTPException(403, "Open the sign-in form on this server.")
+        with open_db(db_path) as db:
+            token = sign_in(db, username, password)
+        if token is None:
+            return render(
+                request, "login.html", 401, message="Check your username and password."
+            )
+        response = RedirectResponse("/", 303)
+        auth.set_cookie(request, response, token)
+        return response
+
+    @app.post("/logout")
+    def logout(request: Request, csrf: str = Form()) -> Response:
+        check_csrf(identity(request), csrf)
+        with open_db(db_path) as db:
+            auth.revoke(db, request.cookies[COOKIE])
+        response = RedirectResponse("/login", 303)
+        response.delete_cookie(COOKIE)
+        return response
+
+    @app.get("/")
+    def index(request: Request) -> Response:
+        user = identity(request)
+        if user is None:
+            return RedirectResponse("/login", 303)
+        with open_db(db_path) as db:
+            rows = db.execute("""SELECT r.id,r.scenario_id,
+                CASE WHEN r.status='awaiting_approval' AND c.proposal_id IS NOT NULL THEN 'verifying'
+                     WHEN r.status='awaiting_approval' AND d.choice='approve' THEN 'approved'
+                     ELSE r.status END AS status, json_extract(s.state_json,'$.job_id') AS job
+                FROM runs r JOIN resources s ON s.run_id=r.id AND s.kind='job' LEFT JOIN decisions d ON d.proposal_id=r.proposal_id
+                LEFT JOIN receipts c ON c.proposal_id=r.proposal_id ORDER BY r.rowid DESC""").fetchall()
+        return render(request, "index.html", user=user, runs=rows)
+
+    @app.get("/runs/{run_id}")
+    def detail(request: Request, run_id: str) -> Response:
+        user = identity(request)
+        if user is None:
+            return RedirectResponse("/login", 303)
+        with open_db(db_path) as db:
+            try:
+                result = report(db, run_id)
+            except ValueError as exc:
+                raise HTTPException(404, "Incident not found.") from exc
+        return render(request, "incident.html", user=user, run=result)
+
+    @app.post("/runs/{run_id}/decision")
+    def decision(
+        request: Request,
+        run_id: str,
+        background: BackgroundTasks,
+        choice: Literal["approve", "reject"] = Form(),
+        proposal_id: str = Form(),
+        csrf: str = Form(),
+    ) -> Response:
+        user = identity(request)
+        check_csrf(user, csrf)
+        if user is None or user["role"] != "operator":
+            raise HTTPException(403, "This decision requires an operator account.")
+        with open_db(db_path) as db:
+            try:
+                decide(
+                    db,
+                    run_id,
+                    proposal_id,
+                    choice,
+                    user["username"],
+                    defer=True,
+                    actor_id=user["id"],
+                )
+            except ValueError as exc:
+                raise HTTPException(409, str(exc)) from exc
+        background.add_task(resume, run_id)
+        return RedirectResponse(f"/runs/{run_id}", 303)
+
+    return app

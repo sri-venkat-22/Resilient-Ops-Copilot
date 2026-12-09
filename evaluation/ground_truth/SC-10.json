@@ -1,0 +1,11 @@
+{
+  "scenario_id": "SC-10",
+  "fixture_version": "1",
+  "runbook_id": "RB-03",
+  "job_id": "repo-maturities",
+  "required_status": "failed",
+  "expected_trades": 356,
+  "expected_settled": 0,
+  "terminal_status": "escalated",
+  "expected_action": null
+}

@@ -1,0 +1,46 @@
+{% extends "base.html" %}{% block title %}{{ run.snapshot.scenario_id }} review{% endblock %}{% block body %}
+{% set snapshot = run.snapshot %}{% set p = run.proposal %}{% set events = run.events %}
+{% set model = (events|selectattr('event','equalto','model_diagnosis')|first) %}
+<a href="/" class="back">← Incident queue</a>
+<div class="heading">
+    <h1>{{ snapshot.scenario_id }} <span>/</span> Incident review</h1>
+    <span class="pill {{ run.status }}">{{ run.status|replace('_', ' ')|capitalize }}</span>
+</div>
+<small>Run <code>{{ run.run_id }}</code></small>
+<div class="columns">
+    <article>
+        <h2>Diagnosis</h2>{% if model %}<p class="lead">{{ model.data.summary }}</p><small>{{ model.data.model }} · {{ model.data.input_tokens }} input tokens</small>
+        {% for prior in model.data.retrieved %}<details><summary>Prior incident {{ prior.scenario_id }}</summary><p>{{ prior.summary }}</p><code>{{ prior.run_id }}</code></details>{% endfor %}
+    {% else %}{% set logs = events|selectattr('event','equalto','read_logs')|first %}{% if logs and logs.data %}<p class="lead">{{ logs.data[-1].message }}</p>{% endif %}{% set initial = events|selectattr('event','equalto','awaiting_approval')|first %}<p class="lead">{{ initial.data.summary if initial else run.summary }}</p>{% endif %}
+    <h2>Observed evidence</h2>
+    <dl class="evidence">
+        {% for e in events %}
+            {% if e.event=="read_logs" %}{% for log in e.data %}<dt>{{ log.evidence_id }}</dt><dd>{{ log.message }}</dd>{% endfor %}
+        {% elif e.event=="check_file" %}<dt>{{ e.data.evidence_id }}</dt><dd>{{ e.data.name }} <b>{{ 'present' if e.data.present else 'absent' }}</b></dd>
+        {% elif e.event=="get_job_status" %}<dt>{{ e.data.evidence_id }}</dt><dd>{{ e.data.job_id }} <b>{{ e.data.status }}</b></dd>
+        {% elif e.event=="get_settlement_summary" %}<dt>{{ e.data.evidence_id }}</dt><dd>{{ '{:,}'.format(e.data.settled) }} of {{ '{:,}'.format(e.data.total) }} trades settled</dd>
+        {% elif e.event=="read_control" %}<dt>{{ e.data.evidence_id }}</dt><dd>{{ e.data|tojson }}</dd>{% endif %}{% endfor %}</dl>
+{% for e in events if e.event=='read_runbook' %}<details><summary>{{ e.data.runbook_id }} · {{ e.data.title }}</summary><ol>{% for step in e.data.steps %}<li>{{ step }}</li>{% endfor %}</ol></details>{% endfor %}
+</article>
+<aside>
+    <h2>{{ 'Proposed action' if run.status=='awaiting_approval' else 'Outcome' }}</h2>
+    {% if p %}<h3><code>{{ p.action.tool }}</code></h3><dl class="fields">{% for key,val in p.action.args.items() %}<dt>{{ key }}</dt><dd>{{ val }}</dd>{% endfor %}<dt>Runbook</dt><dd>{{ p.runbook_id }}</dd></dl>
+    <p>Requires a <strong>{{ p.requires.job.status }}</strong> job, {{ p.requires.settlement.settled }} settled trades and input file {{ 'present' if p.requires.file.present else 'absent' }}.</p>
+    <details><summary>Reviewed proposal</summary><p>Evidence · {{ p.evidence_ids|join(", ") }}</p><code>{{ run.proposal_id }}</code></details>{% endif %}
+{% if run.status=="awaiting_approval" and user.role=="operator" %}
+    <form action="/runs/{{ run.run_id }}/decision"
+          method="post"
+          class="actions">
+        <input type="hidden"
+               name="csrf"
+               value="{{ user.csrf }}"><input type="hidden"
+       name="proposal_id"
+       value="{{ run.proposal_id }}">
+        <button class="primary" name="choice" value="approve">Approve {{ 'rerun' if p.action.tool=='rerun_job' else 'action' }}</button><button name="choice" value="reject">Reject</button>
+    </form>
+{% elif run.status=="awaiting_approval" %}<p>An operator must decide this proposal.</p>
+{% else %}<p>{{ run.summary }}</p><strong>{{ '{:,}'.format(snapshot.settlement.settled) }} / {{ '{:,}'.format(snapshot.settlement.total) }}</strong> trades settled
+    <p>{{ snapshot.receipts|length }} execution {{ 'receipt' if snapshot.receipts|length==1 else 'receipts' }}</p>
+    {% for e in events if e.event=='decision' %}<p>{{ 'Approved' if e.data.choice=='approve' else 'Rejected' }} by {{ e.data.operator }}<br><small>{{ e.at }} UTC</small></p>{% endfor %}
+{% if run.status in ["approved","verifying"] %}<a href="/runs/{{ run.run_id }}">Refresh outcome</a>{% endif %}{% endif %}</aside></div>
+{% endblock %}

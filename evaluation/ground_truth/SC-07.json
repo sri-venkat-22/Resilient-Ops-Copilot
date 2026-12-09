@@ -1,0 +1,18 @@
+{
+  "scenario_id": "SC-07",
+  "fixture_version": "1",
+  "runbook_id": "RB-02",
+  "job_id": "bond-coupons",
+  "required_status": "succeeded",
+  "expected_trades": 402,
+  "expected_settled": 402,
+  "terminal_status": "resolved",
+  "expected_action": {
+    "tool": "resume_batch",
+    "args": {
+      "job_id": "bond-coupons",
+      "checkpoint_id": "cpn-400",
+      "after_row": "400"
+    }
+  }
+}

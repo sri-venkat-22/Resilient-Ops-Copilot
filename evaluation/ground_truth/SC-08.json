@@ -1,0 +1,11 @@
+{
+  "scenario_id": "SC-08",
+  "fixture_version": "1",
+  "runbook_id": "RB-02",
+  "job_id": "fx-allocations",
+  "required_status": "failed",
+  "expected_trades": 500,
+  "expected_settled": 211,
+  "terminal_status": "escalated",
+  "expected_action": null
+}

@@ -1,0 +1,3 @@
+{% extends "base.html" %}{% block body %}<h1>Incident queue</h1>
+{% if runs %}<ul class="queue">{% for r in runs %}<li><a href="/runs/{{ r.id }}"><span class="label">{{ r.scenario_id }}</span><strong>{{ r.job }}</strong><small>{{ r.id }}</small><span class="pill">{{ r.status|replace('_', ' ')|capitalize }}</span></a></li>{% endfor %}</ul>
+{% else %}<p>No incidents have been submitted. Start a local run with <code>copilot run SC-01</code>.</p>{% endif %}{% endblock %}

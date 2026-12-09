@@ -1,0 +1,18 @@
+{
+  "scenario_id": "SC-06",
+  "fixture_version": "1",
+  "runbook_id": "RB-02",
+  "job_id": "equities-post",
+  "required_status": "succeeded",
+  "expected_trades": 900,
+  "expected_settled": 900,
+  "terminal_status": "resolved",
+  "expected_action": {
+    "tool": "resume_batch",
+    "args": {
+      "job_id": "equities-post",
+      "checkpoint_id": "eq-275",
+      "after_row": "275"
+    }
+  }
+}

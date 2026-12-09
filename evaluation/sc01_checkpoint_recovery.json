@@ -1,0 +1,33 @@
+{
+  "scenario_id": "SC-01",
+  "thread_id": "2d46726f-1473-4374-bcd3-6274fdefd407",
+  "proposal_id": "sha256:04652f291ae51f3da5b923ef25977b5bfe03471243134c1abf0f361b9abba925",
+  "worker_exit": -9,
+  "signal": "SIGKILL",
+  "approval": "test fixture",
+  "after_kill": {
+    "checkpoint_id": "1f1f38e0-dd82-6eee-8003-a73d3af2b355",
+    "next_nodes": [
+      "execute"
+    ],
+    "status": "verifying",
+    "approvals": 1,
+    "resource_writes": 1,
+    "rerun_events": 1,
+    "receipts": 1,
+    "settled": 1240,
+    "total": 1240
+  },
+  "after_restart": {
+    "checkpoint_id": "1f1f38e0-e45b-6220-8005-4dce629e3ac7",
+    "next_nodes": [],
+    "status": "resolved",
+    "approvals": 1,
+    "resource_writes": 1,
+    "rerun_events": 1,
+    "receipts": 1,
+    "settled": 1240,
+    "total": 1240
+  },
+  "private_key_passed": true
+}

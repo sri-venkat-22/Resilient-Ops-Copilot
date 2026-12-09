@@ -1,0 +1,193 @@
+# Resilient Ops Copilot
+
+SC-01 simulates an overnight settlement failure with 1,240 pending trades. The CLI investigates the missing exchange file, observes its arrival, and saves an RB-07 rerun proposal for an operator. Each run has its own mock job and batch.
+
+## Week 1 scenario catalog
+
+SC-01 through SC-20 exercise eight runbooks. Each case uses a fresh mock world, observed control readings, and the same CLI decision and reporting path. List all cases with `uv run copilot catalog`. Pass any listed ID to `copilot inspect` or `copilot run`.
+
+| Runbook | Cases | Evidence checked |
+| --- | --- | --- |
+| RB-01 | SC-03–05 | Upstream close flag and business date |
+| RB-02 | SC-06–08 | Last committed checkpoint row against previously settled trades |
+| RB-03 | SC-09–11 | Current delivery checksum against its manifest |
+| RB-04 | SC-12–13 | Job completion and independent posting ledger |
+| RB-05 | SC-14–15 | Primary outage, standby availability and replication lag |
+| RB-06 | SC-16–17 | Sender, receiver and batch control totals |
+| RB-07 | SC-01, SC-02, SC-20 | Arrival of the required input file |
+| RB-08 | SC-18–19 | Writer locks and rollback completion |
+
+From a checkout with Python 3.11 and uv, run the complete catalog evaluation.
+
+```sh
+uv sync --frozen
+uv run python -m evaluation.runner --output evaluation/week1_results.json
+```
+
+The runner creates 20 disposable databases, submits test approvals through the CLI for pending proposals, and reads each saved report in a fresh process. It checks the terminal status, runbook, final job and batch, action arguments, and approval-to-receipt link against an evaluator-only key. The command exits nonzero if any case fails. The saved clean run uses deterministic diagnosis and zero injected faults. It records 15 approved recoveries, two read-only resolutions, and three expected escalations. [Per-case results](evaluation/week1_results.json)
+
+## Review a rerun
+
+From the checkout, use Python 3.11 and uv on macOS or Linux.
+
+```sh
+uv sync --frozen
+uv run copilot run SC-01
+```
+
+Review the JSON report. It shows the failed job, missing-file log, two file observations, current batch counts, and the proposed `rerun_job` action for `settlement-nightly`. A run in `awaiting_approval` can be left pending across CLI sessions. Copy the report’s `run_id` and full `proposal_id` into the commands below.
+
+```sh
+uv run copilot show RUN_ID
+uv run copilot decide RUN_ID approve --proposal PROPOSAL_ID
+```
+
+To decline the proposal, use `reject` in the decision command. Rejection closes the run with zero settled trades and no receipt. Approval rechecks the prerequisites, reruns the job once, and reads back the stored job, settlement counts, and receipt. A resolved report shows 1,240 of 1,240 trades settled. Changed prerequisites or incomplete settlement produce an escalated report with evidence.
+
+Each decision records the local OS account and UTC time. This single-user CLI uses the signed-in account as the operator. The default SQLite database lives at `~/.local/share/resilient-ops-copilot/app.db`. Set `APP_DB_PATH` or pass `copilot --db PATH` to select a different database. Use the same database for the entire run.
+
+Repeating a decision returns the recorded result. A conflicting decision or a proposal ID from another run produces an error. The operator decision is durable before execution. The simulated write, receipt and rerun event commit together. Verification reads the committed state and records the final status in its own transaction.
+
+## Week 2 checkpointed worker
+
+The LangGraph thread ID is the incident run ID. The graph collects evidence, prepares the proposal, pauses for a durable decision, executes the approved action, and verifies the result. Each node boundary uses a synchronous SQLite checkpoint. By default, `app.db` stores incidents and receipts and its sibling `checkpoints.db` stores graph progress. Existing installations continue using their original `app.checkpoints.db` when present. Set `CHECKPOINT_DB_PATH` to choose another checkpoint file. Use the same pair of files across CLI sessions.
+
+To save an approval and execute it in a separate process, run these commands after reviewing the proposal.
+
+```sh
+uv run copilot decide RUN_ID approve --proposal PROPOSAL_ID --defer
+uv run copilot worker RUN_ID
+uv run copilot show RUN_ID
+```
+
+Running `uv run copilot worker` checks all unfinished threads once and exits. Runs awaiting an operator stay paused. After a worker crash, the same command resumes from the last checkpoint. If the action already committed, the worker finds its receipt and proceeds to verification.
+
+### Reproduce the SC-01 crash
+
+```sh
+uv run python -m evaluation.crash_recovery
+```
+
+The harness creates disposable databases, records a test approval, and sends SIGKILL to the worker immediately after the action transaction returns. A SQLite trigger independently counts resource updates. The harness inspects the pending execution checkpoint, launches a fresh worker, checks the persisted counts, and grades the final report against the private SC-01 key. The recorded run finished with one approval, one resource update, one rerun event, one receipt and 1,240 of 1,240 trades settled. [Recorded recovery evidence](evaluation/sc01_checkpoint_recovery.json)
+
+### Live Ollama diagnosis and verified incident memory
+
+With Ollama serving locally, install the two models and run a live incident.
+
+```sh
+uv sync --frozen
+ollama pull qwen2.5:3b
+ollama pull all-minilm
+uv run copilot run SC-01 --model qwen2.5:3b
+```
+
+The `model_diagnosis` event records the model's findings, current evidence IDs, included prior reports, and input-token usage. The `--model` option or `PRIMARY_MODEL` selects live diagnosis. With neither set, catalog tests use the deterministic policy. `OLLAMA_BASE_URL` defaults to `http://127.0.0.1:11434`.
+
+A fresh database starts with the versioned SC-03 verified summary for RB-01. Each approved recovery becomes eligible after verification records full settlement. At retrieval time the worker reads verified reports for the current runbook from SQLite and indexes them with local MiniLM embeddings in Chroma. It ranks by cosine similarity, admits up to three matches, and reads their summaries from the eligible SQLite records. The Chroma directory defaults to the application database basename with a `.chroma` suffix. Set `CHROMA_PATH` to override it. Removing a disposable index allows the next live run to rebuild it from SQLite reports and the versioned seeds.
+
+The prompt builder reserves the instructions, runbook and current observations first, then fits history into the remaining input budget. For the standard Qwen2.5 tags it uses a conservative UTF-8 byte bound plus a chat-template allowance and separately checks the input usage reported by LiteLLM. The worker caps its requested context at 4,096 tokens and the installed model’s reported limit. Set `MODEL_CONTEXT_LIMIT` to apply a smaller measured runtime limit. It reserves 384 output tokens and fits up to 3,000 input tokens in the remaining space. The model selects the cause log and latest file observation. The workflow renders those citations and the current settled count from the observations, then checks the recommendation against runbook prerequisites before presenting it for approval.
+
+To reproduce the live SC-01 acceptance run, use the following command.
+
+```sh
+uv run python -m evaluation.live_memory
+```
+
+The harness completes an earlier dated replay of SC-20, then runs SC-01 in the same disposable database. It checks the returned citations, prior run reference, prompt usage, approval receipt and final settlement. The recorded run used 488 input tokens and settled 1,240 trades after one test-approved rerun. [Live diagnosis and settlement evidence](evaluation/sc01_live_memory.json)
+
+## Web approval desk
+
+Create an operator login once, start an incident and serve the approval desk on your laptop.
+
+```sh
+uv sync --frozen
+uv run copilot create-user night-operator
+uv run copilot run SC-01 --model qwen2.5:3b
+uv run copilot web
+```
+
+Open [the local approval desk](http://127.0.0.1:8000), sign in, and select the run ID from the incident queue. The page shows the diagnosis at investigation time, model citations and retrieved history when available, observed evidence, runbook, and proposed action and arguments. Use **Approve rerun** or **Reject**. Each decision records the signed-in account and the proposal digest. **Refresh outcome** reads the final settlement and receipt count if execution is still in progress.
+
+Use the same `--db` or `APP_DB_PATH` for account creation, incident creation and the server. The default server binds to loopback. `create-user NAME --role auditor` creates a read-only login. Browser sessions expire after eight hours and sign-out revokes the session. The web process saves each decision before scheduling the checkpointed worker. If the server stops between those steps, `uv run copilot worker` resumes the saved work.
+
+Both branches were exercised in Chrome with live Ollama diagnoses and a disposable operator account. Approval settled 1,240 trades with one receipt. Rejection preserved the failed job with zero receipts. [Browser verification results](evaluation/sc01_web_approval.json)
+
+To repeat the web integration tests, run `uv run pytest -q tests/test_web_approval.py`.
+
+## Phase 4 JSON API
+
+Start the service with `uv run copilot web` after creating an account. All paths below are relative to `/api/v1`. The server resumes unfinished work at startup. A successful creation or decision returns HTTP 202 after its SQLite transaction commits. Poll the run detail to follow the worker.
+
+| Method and path | Contract |
+| --- | --- |
+| `POST /sessions` | Send a JSON username and password. Keep the session cookie and the returned `csrf_token`. |
+| `DELETE /sessions/current` | Revoke the current cookie with the `X-CSRF-Token` header. |
+| `GET /scenarios`, `GET /runs` | Both roles can list fixtures and recent runs. |
+| `POST /runs` | Operators send `scenario_id`, optional `prompt_version`, `fault_rate`, `healing` and `seed`, an `Idempotency-Key` and the CSRF header. |
+| `GET /runs/{id}` | Read the status and current proposal, including its revision, full hash, prerequisites and evidence IDs. |
+| `GET /runs/{id}/events?after=42` | Returns events in ascending ID order. Pass the last returned ID for the next page. |
+| `POST /runs/{id}/decisions` | Operators send the returned `proposal_id` (the proposal’s `id`), full `hash`, and `approve` or `reject` in `decision`, with the CSRF header. |
+| `GET /runs/{id}/report` | Read the terminal outcome and its evidence. Returns 404 while the report is pending. |
+| `GET /health/live`, `GET /health/ready` | Check process liveness and readiness of storage, the worker, and any configured local inference models. |
+
+Creation keys belong to the signed-in operator. Repeating a request returns its original acknowledgment. Changing the inputs under an existing key, submitting an obsolete plan, or conflicting with a recorded decision returns 409. When live prerequisites change and the runbook still permits recovery, inspect and decide the new revision.
+
+## Week 3 tool faults and bounded retries
+
+Choose a diagnosis prompt with `--prompt-version v1` (the default) or `v2`. Each request saves the selected YAML instructions and fault policy in SQLite so a resumed worker uses the same settings. The report includes the prompt version and SHA-256 of its system text.
+
+`--fault-rate` sets the timeout probability for each investigation read attempt. It defaults to zero. The seed, scenario ID, tool name, logical call number and attempt number determine the fault schedule. Injected timeouts happen before the tool reads the fixture, so a retry cannot advance simulated file arrival. A transient read gets up to three attempts, with waits of 0.5 and 1 second. Use `--no-healing` for a single attempt. The incident timeline records each attempt and successful observation.
+
+With the local Ollama models installed as described above, replay both selected seeds in disposable databases. The demo records a fixture approval for the recovered proposal.
+
+```sh
+uv run python -m evaluation.tool_faults
+```
+
+| SC-01 seed | Observed timeouts at 30% configured probability | Second file check | Verified outcome |
+| --- | --- | --- | --- |
+| 16 | 3 of 10 read attempts | Timed out once, then confirmed file arrival | Live Qwen diagnosis, one approved rerun, one receipt, 1,240 of 1,240 trades settled |
+| 57 | 8 of 13 read attempts | Timed out on all three attempts | Escalated with the first file observation retained, zero proposals, zero receipts and zero settled trades |
+
+To review the recovery proposal yourself, run `uv run copilot run SC-01 --model qwen2.5:3b --prompt-version v2 --fault-rate 0.30 --seed 16`. The CLI pauses for your decision. [Recorded attempts, decisions and final snapshots](evaluation/sc01_tool_faults.json)
+
+## Week 3 model recovery
+
+Live diagnosis uses the model selected by `--model` as primary and the other supported Qwen model as fallback. Install the second model with `ollama pull qwen2.5:1.5b`.
+
+Malformed JSON or a schema mismatch gets one repair request on the primary. The request includes the schema error and rebuilds the evidence context within the existing token budget. If repair fails structurally, the fallback gets one fresh diagnosis. A timeout or unavailable primary goes directly to fallback. Each answer passes the evidence, runbook and approval checks. The router caps each model request at 120 seconds and shares a 240-second budget across diagnosis attempts. `--no-healing` selects a single primary attempt.
+
+Three consecutive transient failures open the circuit for that endpoint and model. During the 30-second cooldown, a new run skips the open model. The next eligible request probes it. A responsive model closes its circuit, and another transient failure starts a new cooldown. SQLite preserves the counters and attempt records across worker processes. The report records the model, stage, outcome and circuit state for each routing decision.
+
+Replay both SC-01 cases against the local Ollama service with the same 30% read-fault configuration and seed 16 used in the tool-recovery example.
+
+```sh
+uv run python -m evaluation.model_recovery
+```
+
+| Injected model fault | Observed requests | Verified outcome |
+| --- | --- | --- |
+| Truncated JSON on the first response | Primary returned malformed output. A live 3B repair cited `log-04` and `file-02`. | One fixture approval, one rerun receipt, 1,240 of 1,240 trades settled |
+| HTTP 503 for both model tags | One primary call and one fallback call | Escalated with both errors recorded, zero proposals, zero receipts and zero settled trades |
+
+The evaluation endpoint runs on loopback and records the requests it receives. [Saved model attempts and incident reports](evaluation/sc01_model_recovery.json)
+
+## Verify the result
+
+Export the stored state of an approved run and grade it against the independent SC-01 answer key.
+
+```sh
+uv run copilot show RUN_ID --snapshot > snapshot.json
+uv run python -m evaluation.grader snapshot.json
+```
+
+The grader checks the job, full batch size, settled count and exact committed action. It returns exit code 0 for a pass, 1 for an outcome mismatch and 2 for invalid input. Private grading keys live under `evaluation/ground_truth/` and are excluded from the application wheel.
+
+The original evidence-only walkthrough remains available with `uv run copilot inspect SC-01`. It starts a fresh simulation and prints one JSON event per line.
+
+```sh
+uv run pytest -q
+uv run ruff check .
+uv run ruff format --check .
+uv run mypy
+```

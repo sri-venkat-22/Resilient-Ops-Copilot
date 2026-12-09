@@ -1,0 +1,16 @@
+{
+  "scenario_id": "SC-18",
+  "fixture_version": "1",
+  "runbook_id": "RB-08",
+  "job_id": "overnight-net",
+  "required_status": "succeeded",
+  "expected_trades": 1920,
+  "expected_settled": 1920,
+  "terminal_status": "resolved",
+  "expected_action": {
+    "tool": "rerun_job",
+    "args": {
+      "job_id": "overnight-net"
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "scenario_id": "SC-01",
+  "fixture_version": "1",
+  "runbook_id": "RB-07",
+  "job_id": "settlement-nightly",
+  "required_status": "succeeded",
+  "expected_trades": 1240,
+  "expected_settled": 1240,
+  "terminal_status": "resolved",
+  "expected_action": {
+    "tool": "rerun_job",
+    "args": {
+      "job_id": "settlement-nightly"
+    }
+  }
+}

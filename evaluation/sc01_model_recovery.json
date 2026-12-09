@@ -1,0 +1,648 @@
+{
+  "malformed": {
+    "requests": [
+      {
+        "model": "qwen2.5:3b",
+        "source": "injected truncated JSON"
+      },
+      {
+        "model": "qwen2.5:3b",
+        "source": "live Ollama"
+      }
+    ],
+    "report": {
+      "config": {
+        "seed": 16,
+        "fault_rate": 0.3,
+        "healing": true,
+        "prompt_version": "v2",
+        "prompt_sha256": "767baa62895d8378d4b3a89b7a6b6a6562e6c39d8ef7343b1463a4b25e128cc7"
+      },
+      "run_id": "1d93d32d-1ddb-4a8d-beee-8bfb4bda2671",
+      "status": "resolved",
+      "summary": "Verified all 1,240 trades settled after one approved rerun_job action.",
+      "proposal_id": "sha256:ad8730911edbef5883dfea4f5d7d8debcba0b26af2457be5bcfb3d517ea369e9",
+      "proposal": {
+        "run_id": "1d93d32d-1ddb-4a8d-beee-8bfb4bda2671",
+        "action": {
+          "tool": "rerun_job",
+          "args": {
+            "job_id": "settlement-nightly"
+          }
+        },
+        "runbook_id": "RB-07",
+        "evidence_ids": [
+          "log-04",
+          "file-02"
+        ],
+        "requires": {
+          "job": {
+            "evidence_id": "job-01",
+            "job_id": "settlement-nightly",
+            "status": "failed",
+            "execution_route": null,
+            "resumed_after": null
+          },
+          "settlement": {
+            "evidence_id": "batch-01",
+            "job_id": "settlement-nightly",
+            "total": 1240,
+            "settled": 0
+          },
+          "file": {
+            "evidence_id": "file-02",
+            "name": "exchange-trades.csv",
+            "present": true
+          },
+          "control": null
+        }
+      },
+      "snapshot": {
+        "scenario_id": "SC-01",
+        "fixture_version": "1",
+        "job": {
+          "evidence_id": "job-final",
+          "job_id": "settlement-nightly",
+          "status": "succeeded",
+          "execution_route": null,
+          "resumed_after": null
+        },
+        "settlement": {
+          "evidence_id": "batch-final",
+          "job_id": "settlement-nightly",
+          "total": 1240,
+          "settled": 1240
+        },
+        "receipts": [
+          {
+            "proposal_id": "sha256:ad8730911edbef5883dfea4f5d7d8debcba0b26af2457be5bcfb3d517ea369e9",
+            "action": {
+              "tool": "rerun_job",
+              "args": {
+                "job_id": "settlement-nightly"
+              }
+            }
+          }
+        ]
+      },
+      "events": [
+        {
+          "event": "alert",
+          "data": {
+            "scenario_id": "SC-01",
+            "at": "2026-01-12T02:07:00Z"
+          },
+          "at": "2026-12-09 09:51:38"
+        },
+        {
+          "event": "tool_attempt",
+          "data": {
+            "tool": "get_job_status",
+            "call": 1,
+            "attempt": 1,
+            "outcome": "ok"
+          },
+          "at": "2026-12-09 09:51:38"
+        },
+        {
+          "event": "get_job_status",
+          "data": {
+            "evidence_id": "job-01",
+            "job_id": "settlement-nightly",
+            "status": "failed",
+            "execution_route": null,
+            "resumed_after": null
+          },
+          "at": "2026-12-09 09:51:38"
+        },
+        {
+          "event": "tool_attempt",
+          "data": {
+            "tool": "read_logs",
+            "call": 1,
+            "attempt": 1,
+            "outcome": "timeout",
+            "error": "injected tool timeout",
+            "retry_delay_s": 0.5
+          },
+          "at": "2026-12-09 09:51:38"
+        },
+        {
+          "event": "tool_attempt",
+          "data": {
+            "tool": "read_logs",
+            "call": 1,
+            "attempt": 2,
+            "outcome": "ok"
+          },
+          "at": "2026-12-09 09:51:38"
+        },
+        {
+          "event": "read_logs",
+          "data": [
+            {
+              "evidence_id": "log-03",
+              "at": "2026-01-12T02:06:58Z",
+              "message": "Loaded settlement batch with 1240 pending trades."
+            },
+            {
+              "evidence_id": "log-04",
+              "at": "2026-01-12T02:07:00Z",
+              "message": "Input exchange-trades.csv missing. Batch stopped before posting."
+            }
+          ],
+          "at": "2026-12-09 09:51:38"
+        },
+        {
+          "event": "tool_attempt",
+          "data": {
+            "tool": "get_settlement_summary",
+            "call": 1,
+            "attempt": 1,
+            "outcome": "ok"
+          },
+          "at": "2026-12-09 09:51:38"
+        },
+        {
+          "event": "get_settlement_summary",
+          "data": {
+            "evidence_id": "batch-01",
+            "job_id": "settlement-nightly",
+            "total": 1240,
+            "settled": 0
+          },
+          "at": "2026-12-09 09:51:38"
+        },
+        {
+          "event": "tool_attempt",
+          "data": {
+            "tool": "read_runbook",
+            "call": 1,
+            "attempt": 1,
+            "outcome": "ok"
+          },
+          "at": "2026-12-09 09:51:38"
+        },
+        {
+          "event": "read_runbook",
+          "data": {
+            "runbook_id": "RB-07",
+            "title": "Missing exchange file during overnight settlement",
+            "steps": [
+              "Inspect job status, batch counts and the missing-file log entry.",
+              "Check for the named exchange input. If it remains absent after the allotted checks, escalate with the latest observation.",
+              "Once the file is present, propose rerun_job for the failed job. Include the file observation, failure evidence and this runbook.",
+              "Obtain operator approval for the exact proposal and recheck prerequisites before executing once. Record a rejection and stop if the operator declines.",
+              "Verify the job succeeded and every trade in the batch settled. Escalate any discrepancy."
+            ]
+          },
+          "at": "2026-12-09 09:51:38"
+        },
+        {
+          "event": "tool_attempt",
+          "data": {
+            "tool": "check_file",
+            "call": 1,
+            "attempt": 1,
+            "outcome": "ok"
+          },
+          "at": "2026-12-09 09:51:38"
+        },
+        {
+          "event": "check_file",
+          "data": {
+            "evidence_id": "file-01",
+            "name": "exchange-trades.csv",
+            "present": false
+          },
+          "at": "2026-12-09 09:51:38"
+        },
+        {
+          "event": "tool_attempt",
+          "data": {
+            "tool": "check_file",
+            "call": 2,
+            "attempt": 1,
+            "outcome": "timeout",
+            "error": "injected tool timeout",
+            "retry_delay_s": 0.5
+          },
+          "at": "2026-12-09 09:51:38"
+        },
+        {
+          "event": "tool_attempt",
+          "data": {
+            "tool": "check_file",
+            "call": 2,
+            "attempt": 2,
+            "outcome": "ok"
+          },
+          "at": "2026-12-09 09:51:38"
+        },
+        {
+          "event": "check_file",
+          "data": {
+            "evidence_id": "file-02",
+            "name": "exchange-trades.csv",
+            "present": true
+          },
+          "at": "2026-12-09 09:51:38"
+        },
+        {
+          "event": "tool_attempt",
+          "data": {
+            "tool": "read_control",
+            "call": 1,
+            "attempt": 1,
+            "outcome": "timeout",
+            "error": "injected tool timeout",
+            "retry_delay_s": 0.5
+          },
+          "at": "2026-12-09 09:51:38"
+        },
+        {
+          "event": "tool_attempt",
+          "data": {
+            "tool": "read_control",
+            "call": 1,
+            "attempt": 2,
+            "outcome": "ok"
+          },
+          "at": "2026-12-09 09:51:38"
+        },
+        {
+          "event": "model_attempt",
+          "data": {
+            "stage": "primary",
+            "model": "qwen2.5:3b",
+            "outcome": "malformed",
+            "circuit": "closed",
+            "detail": "response (json_invalid)"
+          },
+          "at": "2026-12-09 09:51:38"
+        },
+        {
+          "event": "model_attempt",
+          "data": {
+            "stage": "repair",
+            "model": "qwen2.5:3b",
+            "outcome": "ok",
+            "circuit": "closed",
+            "detail": ""
+          },
+          "at": "2026-12-09 09:51:38"
+        },
+        {
+          "event": "model_diagnosis",
+          "data": {
+            "model": "qwen2.5:3b",
+            "findings": {
+              "cause_evidence_id": "log-04",
+              "runbook_id": "RB-07",
+              "file_evidence_id": "file-02",
+              "prior_run_ids": [],
+              "recommendation": "rerun_job"
+            },
+            "summary": "[log-04] Input exchange-trades.csv missing. Batch stopped before posting. [file-02] exchange-trades.csv is present. [batch-01] 0 of 1,240 trades settled at diagnosis.",
+            "retrieved": [],
+            "input_limit": 3000,
+            "input_tokens": 463,
+            "preflight_bound": 2229
+          },
+          "at": "2026-12-09 09:51:38"
+        },
+        {
+          "event": "awaiting_approval",
+          "data": {
+            "summary": "[log-04] Input exchange-trades.csv missing. Batch stopped before posting. [file-02] exchange-trades.csv is present. [batch-01] 0 of 1,240 trades settled at diagnosis.",
+            "proposal_id": "sha256:ad8730911edbef5883dfea4f5d7d8debcba0b26af2457be5bcfb3d517ea369e9"
+          },
+          "at": "2026-12-09 09:51:38"
+        },
+        {
+          "event": "decision",
+          "data": {
+            "proposal_id": "sha256:ad8730911edbef5883dfea4f5d7d8debcba0b26af2457be5bcfb3d517ea369e9",
+            "choice": "approve",
+            "operator": "fixture-operator"
+          },
+          "at": "2026-12-09 09:51:39"
+        },
+        {
+          "event": "rerun_job",
+          "data": {
+            "proposal_id": "sha256:ad8730911edbef5883dfea4f5d7d8debcba0b26af2457be5bcfb3d517ea369e9",
+            "job_id": "settlement-nightly"
+          },
+          "at": "2026-12-09 09:51:39"
+        },
+        {
+          "event": "verify",
+          "data": {
+            "scenario_id": "SC-01",
+            "fixture_version": "1",
+            "job": {
+              "evidence_id": "job-final",
+              "job_id": "settlement-nightly",
+              "status": "succeeded",
+              "execution_route": null,
+              "resumed_after": null
+            },
+            "settlement": {
+              "evidence_id": "batch-final",
+              "job_id": "settlement-nightly",
+              "total": 1240,
+              "settled": 1240
+            },
+            "receipts": [
+              {
+                "proposal_id": "sha256:ad8730911edbef5883dfea4f5d7d8debcba0b26af2457be5bcfb3d517ea369e9",
+                "action": {
+                  "tool": "rerun_job",
+                  "args": {
+                    "job_id": "settlement-nightly"
+                  }
+                }
+              }
+            ]
+          },
+          "at": "2026-12-09 09:51:39"
+        },
+        {
+          "event": "resolved",
+          "data": {
+            "summary": "Verified all 1,240 trades settled after one approved rerun_job action."
+          },
+          "at": "2026-12-09 09:51:39"
+        }
+      ]
+    }
+  },
+  "outage": {
+    "requests": [
+      {
+        "model": "qwen2.5:3b",
+        "source": "injected HTTP 503"
+      },
+      {
+        "model": "qwen2.5:1.5b",
+        "source": "injected HTTP 503"
+      }
+    ],
+    "report": {
+      "config": {
+        "seed": 16,
+        "fault_rate": 0.3,
+        "healing": true,
+        "prompt_version": "v2",
+        "prompt_sha256": "767baa62895d8378d4b3a89b7a6b6a6562e6c39d8ef7343b1463a4b25e128cc7"
+      },
+      "run_id": "34c11762-59ad-45f3-bcac-8c8dd075d343",
+      "status": "escalated",
+      "summary": "Model diagnosis withheld. ValueError: primary qwen2.5:3b: ServiceUnavailableError (HTTP 503). fallback qwen2.5:1.5b: ServiceUnavailableError (HTTP 503)",
+      "proposal_id": null,
+      "proposal": null,
+      "snapshot": {
+        "scenario_id": "SC-01",
+        "fixture_version": "1",
+        "job": {
+          "evidence_id": "job-01",
+          "job_id": "settlement-nightly",
+          "status": "failed",
+          "execution_route": null,
+          "resumed_after": null
+        },
+        "settlement": {
+          "evidence_id": "batch-01",
+          "job_id": "settlement-nightly",
+          "total": 1240,
+          "settled": 0
+        },
+        "receipts": []
+      },
+      "events": [
+        {
+          "event": "alert",
+          "data": {
+            "scenario_id": "SC-01",
+            "at": "2026-01-12T02:07:00Z"
+          },
+          "at": "2026-12-09 09:51:44"
+        },
+        {
+          "event": "tool_attempt",
+          "data": {
+            "tool": "get_job_status",
+            "call": 1,
+            "attempt": 1,
+            "outcome": "ok"
+          },
+          "at": "2026-12-09 09:51:44"
+        },
+        {
+          "event": "get_job_status",
+          "data": {
+            "evidence_id": "job-01",
+            "job_id": "settlement-nightly",
+            "status": "failed",
+            "execution_route": null,
+            "resumed_after": null
+          },
+          "at": "2026-12-09 09:51:44"
+        },
+        {
+          "event": "tool_attempt",
+          "data": {
+            "tool": "read_logs",
+            "call": 1,
+            "attempt": 1,
+            "outcome": "timeout",
+            "error": "injected tool timeout",
+            "retry_delay_s": 0.5
+          },
+          "at": "2026-12-09 09:51:44"
+        },
+        {
+          "event": "tool_attempt",
+          "data": {
+            "tool": "read_logs",
+            "call": 1,
+            "attempt": 2,
+            "outcome": "ok"
+          },
+          "at": "2026-12-09 09:51:44"
+        },
+        {
+          "event": "read_logs",
+          "data": [
+            {
+              "evidence_id": "log-03",
+              "at": "2026-01-12T02:06:58Z",
+              "message": "Loaded settlement batch with 1240 pending trades."
+            },
+            {
+              "evidence_id": "log-04",
+              "at": "2026-01-12T02:07:00Z",
+              "message": "Input exchange-trades.csv missing. Batch stopped before posting."
+            }
+          ],
+          "at": "2026-12-09 09:51:44"
+        },
+        {
+          "event": "tool_attempt",
+          "data": {
+            "tool": "get_settlement_summary",
+            "call": 1,
+            "attempt": 1,
+            "outcome": "ok"
+          },
+          "at": "2026-12-09 09:51:44"
+        },
+        {
+          "event": "get_settlement_summary",
+          "data": {
+            "evidence_id": "batch-01",
+            "job_id": "settlement-nightly",
+            "total": 1240,
+            "settled": 0
+          },
+          "at": "2026-12-09 09:51:44"
+        },
+        {
+          "event": "tool_attempt",
+          "data": {
+            "tool": "read_runbook",
+            "call": 1,
+            "attempt": 1,
+            "outcome": "ok"
+          },
+          "at": "2026-12-09 09:51:44"
+        },
+        {
+          "event": "read_runbook",
+          "data": {
+            "runbook_id": "RB-07",
+            "title": "Missing exchange file during overnight settlement",
+            "steps": [
+              "Inspect job status, batch counts and the missing-file log entry.",
+              "Check for the named exchange input. If it remains absent after the allotted checks, escalate with the latest observation.",
+              "Once the file is present, propose rerun_job for the failed job. Include the file observation, failure evidence and this runbook.",
+              "Obtain operator approval for the exact proposal and recheck prerequisites before executing once. Record a rejection and stop if the operator declines.",
+              "Verify the job succeeded and every trade in the batch settled. Escalate any discrepancy."
+            ]
+          },
+          "at": "2026-12-09 09:51:44"
+        },
+        {
+          "event": "tool_attempt",
+          "data": {
+            "tool": "check_file",
+            "call": 1,
+            "attempt": 1,
+            "outcome": "ok"
+          },
+          "at": "2026-12-09 09:51:44"
+        },
+        {
+          "event": "check_file",
+          "data": {
+            "evidence_id": "file-01",
+            "name": "exchange-trades.csv",
+            "present": false
+          },
+          "at": "2026-12-09 09:51:44"
+        },
+        {
+          "event": "tool_attempt",
+          "data": {
+            "tool": "check_file",
+            "call": 2,
+            "attempt": 1,
+            "outcome": "timeout",
+            "error": "injected tool timeout",
+            "retry_delay_s": 0.5
+          },
+          "at": "2026-12-09 09:51:44"
+        },
+        {
+          "event": "tool_attempt",
+          "data": {
+            "tool": "check_file",
+            "call": 2,
+            "attempt": 2,
+            "outcome": "ok"
+          },
+          "at": "2026-12-09 09:51:44"
+        },
+        {
+          "event": "check_file",
+          "data": {
+            "evidence_id": "file-02",
+            "name": "exchange-trades.csv",
+            "present": true
+          },
+          "at": "2026-12-09 09:51:44"
+        },
+        {
+          "event": "tool_attempt",
+          "data": {
+            "tool": "read_control",
+            "call": 1,
+            "attempt": 1,
+            "outcome": "timeout",
+            "error": "injected tool timeout",
+            "retry_delay_s": 0.5
+          },
+          "at": "2026-12-09 09:51:44"
+        },
+        {
+          "event": "tool_attempt",
+          "data": {
+            "tool": "read_control",
+            "call": 1,
+            "attempt": 2,
+            "outcome": "ok"
+          },
+          "at": "2026-12-09 09:51:44"
+        },
+        {
+          "event": "model_attempt",
+          "data": {
+            "stage": "primary",
+            "model": "qwen2.5:3b",
+            "outcome": "transient",
+            "circuit": "closed",
+            "detail": "ServiceUnavailableError (HTTP 503)"
+          },
+          "at": "2026-12-09 09:51:44"
+        },
+        {
+          "event": "model_attempt",
+          "data": {
+            "stage": "fallback",
+            "model": "qwen2.5:1.5b",
+            "outcome": "transient",
+            "circuit": "closed",
+            "detail": "ServiceUnavailableError (HTTP 503)"
+          },
+          "at": "2026-12-09 09:51:44"
+        },
+        {
+          "event": "diagnosis_error",
+          "data": {
+            "reason": "ValueError: primary qwen2.5:3b: ServiceUnavailableError (HTTP 503). fallback qwen2.5:1.5b: ServiceUnavailableError (HTTP 503)"
+          },
+          "at": "2026-12-09 09:51:44"
+        },
+        {
+          "event": "escalated",
+          "data": {
+            "summary": "Model diagnosis withheld. ValueError: primary qwen2.5:3b: ServiceUnavailableError (HTTP 503). fallback qwen2.5:1.5b: ServiceUnavailableError (HTTP 503)",
+            "proposal_id": null
+          },
+          "at": "2026-12-09 09:51:44"
+        }
+      ]
+    }
+  }
+}

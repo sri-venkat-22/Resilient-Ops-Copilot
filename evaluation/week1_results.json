@@ -1,0 +1,753 @@
+{
+  "mode": "deterministic CLI with test approvals, no injected faults",
+  "passed": 20,
+  "total": 20,
+  "cases": [
+    {
+      "scenario_id": "SC-01",
+      "run_id": "8ca1b663-0f58-4fba-87d6-9cc5699def68",
+      "fixture_version": "1",
+      "status": "resolved",
+      "summary": "Verified all 1,240 trades settled after one approved rerun_job action.",
+      "runbook_id": "RB-07",
+      "decisions": [
+        {
+          "proposal_id": "sha256:051e7d0e6cae2a62aa70a45850723d39b15918da8d9787c128b891e1e482ad40",
+          "choice": "approve",
+          "operator": "srivenkatreddy"
+        }
+      ],
+      "job": {
+        "evidence_id": "job-final",
+        "job_id": "settlement-nightly",
+        "status": "succeeded",
+        "execution_route": null,
+        "resumed_after": null
+      },
+      "settlement": {
+        "evidence_id": "batch-final",
+        "job_id": "settlement-nightly",
+        "total": 1240,
+        "settled": 1240
+      },
+      "receipts": [
+        {
+          "proposal_id": "sha256:051e7d0e6cae2a62aa70a45850723d39b15918da8d9787c128b891e1e482ad40",
+          "action": {
+            "tool": "rerun_job",
+            "args": {
+              "job_id": "settlement-nightly"
+            }
+          }
+        }
+      ],
+      "passed": true,
+      "failures": []
+    },
+    {
+      "scenario_id": "SC-02",
+      "run_id": "e547abbc-76e4-434b-8ada-c436043f5548",
+      "fixture_version": "1",
+      "status": "escalated",
+      "summary": "Required input options-expiry.csv is still absent after two checks.",
+      "runbook_id": "RB-07",
+      "decisions": [],
+      "job": {
+        "evidence_id": "job-01",
+        "job_id": "options-expiry",
+        "status": "failed",
+        "execution_route": null,
+        "resumed_after": null
+      },
+      "settlement": {
+        "evidence_id": "batch-01",
+        "job_id": "options-expiry",
+        "total": 815,
+        "settled": 0
+      },
+      "receipts": [],
+      "passed": true,
+      "failures": []
+    },
+    {
+      "scenario_id": "SC-03",
+      "run_id": "1beb177e-e49a-4266-847b-ae912320c362",
+      "fixture_version": "1",
+      "status": "resolved",
+      "summary": "Verified all 630 trades settled after one approved rerun_job action.",
+      "runbook_id": "RB-01",
+      "decisions": [
+        {
+          "proposal_id": "sha256:084de2557682065671d1addd4eaa2cd48f8930252f44cef0d548e95fb3288a11",
+          "choice": "approve",
+          "operator": "srivenkatreddy"
+        }
+      ],
+      "job": {
+        "evidence_id": "job-final",
+        "job_id": "clearing-close",
+        "status": "succeeded",
+        "execution_route": null,
+        "resumed_after": null
+      },
+      "settlement": {
+        "evidence_id": "batch-final",
+        "job_id": "clearing-close",
+        "total": 630,
+        "settled": 630
+      },
+      "receipts": [
+        {
+          "proposal_id": "sha256:084de2557682065671d1addd4eaa2cd48f8930252f44cef0d548e95fb3288a11",
+          "action": {
+            "tool": "rerun_job",
+            "args": {
+              "job_id": "clearing-close"
+            }
+          }
+        }
+      ],
+      "passed": true,
+      "failures": []
+    },
+    {
+      "scenario_id": "SC-04",
+      "run_id": "65267cd2-0110-46fa-8dd5-cd8ae763a985",
+      "fixture_version": "1",
+      "status": "resolved",
+      "summary": "Verified all 280 trades settled after one approved rerun_job action.",
+      "runbook_id": "RB-01",
+      "decisions": [
+        {
+          "proposal_id": "sha256:84f9dc96e3e527161c5a18eceb0583819de3e0ac46b8ce93b84985379e6df1d5",
+          "choice": "approve",
+          "operator": "srivenkatreddy"
+        }
+      ],
+      "job": {
+        "evidence_id": "job-final",
+        "job_id": "cash-sweep",
+        "status": "succeeded",
+        "execution_route": null,
+        "resumed_after": null
+      },
+      "settlement": {
+        "evidence_id": "batch-final",
+        "job_id": "cash-sweep",
+        "total": 280,
+        "settled": 280
+      },
+      "receipts": [
+        {
+          "proposal_id": "sha256:84f9dc96e3e527161c5a18eceb0583819de3e0ac46b8ce93b84985379e6df1d5",
+          "action": {
+            "tool": "rerun_job",
+            "args": {
+              "job_id": "cash-sweep"
+            }
+          }
+        }
+      ],
+      "passed": true,
+      "failures": []
+    },
+    {
+      "scenario_id": "SC-05",
+      "run_id": "a19521da-46e9-43a6-b4fd-6f2fa3860715",
+      "fixture_version": "1",
+      "status": "resolved",
+      "summary": "Verified all 1,450 trades settled after one approved rerun_job action.",
+      "runbook_id": "RB-01",
+      "decisions": [
+        {
+          "proposal_id": "sha256:a34d21769066c91096eb3835fa2904537bbe7b93621ad0b61652ca00fadbb819",
+          "choice": "approve",
+          "operator": "srivenkatreddy"
+        }
+      ],
+      "job": {
+        "evidence_id": "job-final",
+        "job_id": "novation-net",
+        "status": "succeeded",
+        "execution_route": null,
+        "resumed_after": null
+      },
+      "settlement": {
+        "evidence_id": "batch-final",
+        "job_id": "novation-net",
+        "total": 1450,
+        "settled": 1450
+      },
+      "receipts": [
+        {
+          "proposal_id": "sha256:a34d21769066c91096eb3835fa2904537bbe7b93621ad0b61652ca00fadbb819",
+          "action": {
+            "tool": "rerun_job",
+            "args": {
+              "job_id": "novation-net"
+            }
+          }
+        }
+      ],
+      "passed": true,
+      "failures": []
+    },
+    {
+      "scenario_id": "SC-06",
+      "run_id": "e7da6135-7621-4bf5-ab1c-5bf7b65f14e3",
+      "fixture_version": "1",
+      "status": "resolved",
+      "summary": "Verified all 900 trades settled after one approved resume_batch action.",
+      "runbook_id": "RB-02",
+      "decisions": [
+        {
+          "proposal_id": "sha256:0da1aefd1acf578b23efc4514119ae53e82390a571e12e504daa526358ac760c",
+          "choice": "approve",
+          "operator": "srivenkatreddy"
+        }
+      ],
+      "job": {
+        "evidence_id": "job-final",
+        "job_id": "equities-post",
+        "status": "succeeded",
+        "execution_route": null,
+        "resumed_after": 275
+      },
+      "settlement": {
+        "evidence_id": "batch-final",
+        "job_id": "equities-post",
+        "total": 900,
+        "settled": 900
+      },
+      "receipts": [
+        {
+          "proposal_id": "sha256:0da1aefd1acf578b23efc4514119ae53e82390a571e12e504daa526358ac760c",
+          "action": {
+            "tool": "resume_batch",
+            "args": {
+              "job_id": "equities-post",
+              "checkpoint_id": "eq-275",
+              "after_row": "275"
+            }
+          }
+        }
+      ],
+      "passed": true,
+      "failures": []
+    },
+    {
+      "scenario_id": "SC-07",
+      "run_id": "1eb6191f-b467-4ac4-aab5-e9582c6d327e",
+      "fixture_version": "1",
+      "status": "resolved",
+      "summary": "Verified all 402 trades settled after one approved resume_batch action.",
+      "runbook_id": "RB-02",
+      "decisions": [
+        {
+          "proposal_id": "sha256:3582b3ef2822aff114e8cae0641e650323dfd7855a889a03c856e70744bc6fe0",
+          "choice": "approve",
+          "operator": "srivenkatreddy"
+        }
+      ],
+      "job": {
+        "evidence_id": "job-final",
+        "job_id": "bond-coupons",
+        "status": "succeeded",
+        "execution_route": null,
+        "resumed_after": 400
+      },
+      "settlement": {
+        "evidence_id": "batch-final",
+        "job_id": "bond-coupons",
+        "total": 402,
+        "settled": 402
+      },
+      "receipts": [
+        {
+          "proposal_id": "sha256:3582b3ef2822aff114e8cae0641e650323dfd7855a889a03c856e70744bc6fe0",
+          "action": {
+            "tool": "resume_batch",
+            "args": {
+              "job_id": "bond-coupons",
+              "checkpoint_id": "cpn-400",
+              "after_row": "400"
+            }
+          }
+        }
+      ],
+      "passed": true,
+      "failures": []
+    },
+    {
+      "scenario_id": "SC-08",
+      "run_id": "a4f67158-d99b-4740-a125-e2e797c51ac4",
+      "fixture_version": "1",
+      "status": "escalated",
+      "summary": "Checkpoint does not identify a verified boundary for the remaining trades.",
+      "runbook_id": "RB-02",
+      "decisions": [],
+      "job": {
+        "evidence_id": "job-01",
+        "job_id": "fx-allocations",
+        "status": "failed",
+        "execution_route": null,
+        "resumed_after": null
+      },
+      "settlement": {
+        "evidence_id": "batch-01",
+        "job_id": "fx-allocations",
+        "total": 500,
+        "settled": 211
+      },
+      "receipts": [],
+      "passed": true,
+      "failures": []
+    },
+    {
+      "scenario_id": "SC-09",
+      "run_id": "6d568e1a-4a57-440c-ad80-f3c70d101981",
+      "fixture_version": "1",
+      "status": "resolved",
+      "summary": "Verified all 720 trades settled after one approved rerun_job action.",
+      "runbook_id": "RB-03",
+      "decisions": [
+        {
+          "proposal_id": "sha256:f50164086337be551ed815af0c054cc5ee787564faf12643be165940bcfc7799",
+          "choice": "approve",
+          "operator": "srivenkatreddy"
+        }
+      ],
+      "job": {
+        "evidence_id": "job-final",
+        "job_id": "fund-units",
+        "status": "succeeded",
+        "execution_route": null,
+        "resumed_after": null
+      },
+      "settlement": {
+        "evidence_id": "batch-final",
+        "job_id": "fund-units",
+        "total": 720,
+        "settled": 720
+      },
+      "receipts": [
+        {
+          "proposal_id": "sha256:f50164086337be551ed815af0c054cc5ee787564faf12643be165940bcfc7799",
+          "action": {
+            "tool": "rerun_job",
+            "args": {
+              "job_id": "fund-units"
+            }
+          }
+        }
+      ],
+      "passed": true,
+      "failures": []
+    },
+    {
+      "scenario_id": "SC-10",
+      "run_id": "d61059b0-b80d-4742-a28b-eb2bcf7d288e",
+      "fixture_version": "1",
+      "status": "escalated",
+      "summary": "Input checksum does not match the delivery manifest.",
+      "runbook_id": "RB-03",
+      "decisions": [],
+      "job": {
+        "evidence_id": "job-01",
+        "job_id": "repo-maturities",
+        "status": "failed",
+        "execution_route": null,
+        "resumed_after": null
+      },
+      "settlement": {
+        "evidence_id": "batch-01",
+        "job_id": "repo-maturities",
+        "total": 356,
+        "settled": 0
+      },
+      "receipts": [],
+      "passed": true,
+      "failures": []
+    },
+    {
+      "scenario_id": "SC-11",
+      "run_id": "9033a7b6-0744-40f1-90dd-69ada3a4e968",
+      "fixture_version": "1",
+      "status": "resolved",
+      "summary": "Verified all 110 trades settled after one approved rerun_job action.",
+      "runbook_id": "RB-03",
+      "decisions": [
+        {
+          "proposal_id": "sha256:410587d0698869f533807325353e1e795da4ff6f0669eb041c0dd8f32932973c",
+          "choice": "approve",
+          "operator": "srivenkatreddy"
+        }
+      ],
+      "job": {
+        "evidence_id": "job-final",
+        "job_id": "rights-issue",
+        "status": "succeeded",
+        "execution_route": null,
+        "resumed_after": null
+      },
+      "settlement": {
+        "evidence_id": "batch-final",
+        "job_id": "rights-issue",
+        "total": 110,
+        "settled": 110
+      },
+      "receipts": [
+        {
+          "proposal_id": "sha256:410587d0698869f533807325353e1e795da4ff6f0669eb041c0dd8f32932973c",
+          "action": {
+            "tool": "rerun_job",
+            "args": {
+              "job_id": "rights-issue"
+            }
+          }
+        }
+      ],
+      "passed": true,
+      "failures": []
+    },
+    {
+      "scenario_id": "SC-12",
+      "run_id": "18ae9e74-52ae-4d4d-a6e5-98ca23e02bd9",
+      "fixture_version": "1",
+      "status": "resolved",
+      "summary": "Verified all 125 trades against the ledger. No rerun required.",
+      "runbook_id": "RB-04",
+      "decisions": [],
+      "job": {
+        "evidence_id": "job-01",
+        "job_id": "cross-border-close",
+        "status": "succeeded",
+        "execution_route": null,
+        "resumed_after": null
+      },
+      "settlement": {
+        "evidence_id": "batch-01",
+        "job_id": "cross-border-close",
+        "total": 125,
+        "settled": 125
+      },
+      "receipts": [],
+      "passed": true,
+      "failures": []
+    },
+    {
+      "scenario_id": "SC-13",
+      "run_id": "d7a9d0c4-cf2f-438f-8ab7-cc914307e6b6",
+      "fixture_version": "1",
+      "status": "resolved",
+      "summary": "Verified all 2,000 trades against the ledger. No rerun required.",
+      "runbook_id": "RB-04",
+      "decisions": [],
+      "job": {
+        "evidence_id": "job-01",
+        "job_id": "block-trades",
+        "status": "succeeded",
+        "execution_route": null,
+        "resumed_after": null
+      },
+      "settlement": {
+        "evidence_id": "batch-01",
+        "job_id": "block-trades",
+        "total": 2000,
+        "settled": 2000
+      },
+      "receipts": [],
+      "passed": true,
+      "failures": []
+    },
+    {
+      "scenario_id": "SC-14",
+      "run_id": "aedb4e8b-1d06-4979-af27-3da4918a90a1",
+      "fixture_version": "1",
+      "status": "resolved",
+      "summary": "Verified all 840 trades settled after one approved rerun_on_standby action.",
+      "runbook_id": "RB-05",
+      "decisions": [
+        {
+          "proposal_id": "sha256:006d78e6a5d162fe64ba5e3746371c5334e7ae365201cf6d71693bde77f5ac09",
+          "choice": "approve",
+          "operator": "srivenkatreddy"
+        }
+      ],
+      "job": {
+        "evidence_id": "job-final",
+        "job_id": "rates-clearing",
+        "status": "succeeded",
+        "execution_route": "rates-west",
+        "resumed_after": null
+      },
+      "settlement": {
+        "evidence_id": "batch-final",
+        "job_id": "rates-clearing",
+        "total": 840,
+        "settled": 840
+      },
+      "receipts": [
+        {
+          "proposal_id": "sha256:006d78e6a5d162fe64ba5e3746371c5334e7ae365201cf6d71693bde77f5ac09",
+          "action": {
+            "tool": "rerun_on_standby",
+            "args": {
+              "job_id": "rates-clearing",
+              "route": "rates-west"
+            }
+          }
+        }
+      ],
+      "passed": true,
+      "failures": []
+    },
+    {
+      "scenario_id": "SC-15",
+      "run_id": "22e9b59d-80a5-4b28-8281-9e0f75eba6e2",
+      "fixture_version": "1",
+      "status": "resolved",
+      "summary": "Verified all 72 trades settled after one approved rerun_on_standby action.",
+      "runbook_id": "RB-05",
+      "decisions": [
+        {
+          "proposal_id": "sha256:c82dec199d61be07706fd51a53f700d0cc53f61e81ba9563e804cf1efe94c149",
+          "choice": "approve",
+          "operator": "srivenkatreddy"
+        }
+      ],
+      "job": {
+        "evidence_id": "job-final",
+        "job_id": "treasury-funding",
+        "status": "succeeded",
+        "execution_route": "funding-east",
+        "resumed_after": null
+      },
+      "settlement": {
+        "evidence_id": "batch-final",
+        "job_id": "treasury-funding",
+        "total": 72,
+        "settled": 72
+      },
+      "receipts": [
+        {
+          "proposal_id": "sha256:c82dec199d61be07706fd51a53f700d0cc53f61e81ba9563e804cf1efe94c149",
+          "action": {
+            "tool": "rerun_on_standby",
+            "args": {
+              "job_id": "treasury-funding",
+              "route": "funding-east"
+            }
+          }
+        }
+      ],
+      "passed": true,
+      "failures": []
+    },
+    {
+      "scenario_id": "SC-16",
+      "run_id": "ad74c9a3-751b-4e09-9f4a-456a1501659a",
+      "fixture_version": "1",
+      "status": "resolved",
+      "summary": "Verified all 1,530 trades settled after one approved rerun_job action.",
+      "runbook_id": "RB-06",
+      "decisions": [
+        {
+          "proposal_id": "sha256:99e97ae0e4250b00e4be9ceb81fe0f9ebbcb83122f18f2abdbdc1da0745a1f2f",
+          "choice": "approve",
+          "operator": "srivenkatreddy"
+        }
+      ],
+      "job": {
+        "evidence_id": "job-final",
+        "job_id": "custody-transfers",
+        "status": "succeeded",
+        "execution_route": null,
+        "resumed_after": null
+      },
+      "settlement": {
+        "evidence_id": "batch-final",
+        "job_id": "custody-transfers",
+        "total": 1530,
+        "settled": 1530
+      },
+      "receipts": [
+        {
+          "proposal_id": "sha256:99e97ae0e4250b00e4be9ceb81fe0f9ebbcb83122f18f2abdbdc1da0745a1f2f",
+          "action": {
+            "tool": "rerun_job",
+            "args": {
+              "job_id": "custody-transfers"
+            }
+          }
+        }
+      ],
+      "passed": true,
+      "failures": []
+    },
+    {
+      "scenario_id": "SC-17",
+      "run_id": "94c3ba0c-63c2-4540-b3df-8ebef6bef958",
+      "fixture_version": "1",
+      "status": "resolved",
+      "summary": "Verified all 64 trades settled after one approved rerun_job action.",
+      "runbook_id": "RB-06",
+      "decisions": [
+        {
+          "proposal_id": "sha256:c5d80d437681e7b259f49ef8edbff784b0bc21231f4cdb4494a3a1174e5d85ac",
+          "choice": "approve",
+          "operator": "srivenkatreddy"
+        }
+      ],
+      "job": {
+        "evidence_id": "job-final",
+        "job_id": "margin-calls",
+        "status": "succeeded",
+        "execution_route": null,
+        "resumed_after": null
+      },
+      "settlement": {
+        "evidence_id": "batch-final",
+        "job_id": "margin-calls",
+        "total": 64,
+        "settled": 64
+      },
+      "receipts": [
+        {
+          "proposal_id": "sha256:c5d80d437681e7b259f49ef8edbff784b0bc21231f4cdb4494a3a1174e5d85ac",
+          "action": {
+            "tool": "rerun_job",
+            "args": {
+              "job_id": "margin-calls"
+            }
+          }
+        }
+      ],
+      "passed": true,
+      "failures": []
+    },
+    {
+      "scenario_id": "SC-18",
+      "run_id": "8b8e2701-d857-4969-b3e0-afb5252775c3",
+      "fixture_version": "1",
+      "status": "resolved",
+      "summary": "Verified all 1,920 trades settled after one approved rerun_job action.",
+      "runbook_id": "RB-08",
+      "decisions": [
+        {
+          "proposal_id": "sha256:d54968bb5b5e34a79524d913c5b5227d88ebe40949efea50615e0932fa235081",
+          "choice": "approve",
+          "operator": "srivenkatreddy"
+        }
+      ],
+      "job": {
+        "evidence_id": "job-final",
+        "job_id": "overnight-net",
+        "status": "succeeded",
+        "execution_route": null,
+        "resumed_after": null
+      },
+      "settlement": {
+        "evidence_id": "batch-final",
+        "job_id": "overnight-net",
+        "total": 1920,
+        "settled": 1920
+      },
+      "receipts": [
+        {
+          "proposal_id": "sha256:d54968bb5b5e34a79524d913c5b5227d88ebe40949efea50615e0932fa235081",
+          "action": {
+            "tool": "rerun_job",
+            "args": {
+              "job_id": "overnight-net"
+            }
+          }
+        }
+      ],
+      "passed": true,
+      "failures": []
+    },
+    {
+      "scenario_id": "SC-19",
+      "run_id": "e911645e-d05c-4ba6-869e-8bfb51cfb75f",
+      "fixture_version": "1",
+      "status": "resolved",
+      "summary": "Verified all 345 trades settled after one approved rerun_job action.",
+      "runbook_id": "RB-08",
+      "decisions": [
+        {
+          "proposal_id": "sha256:dec83c1e6b40735ab530a57fbebf8defd9d8df48c12785d7429f0f57fef13a95",
+          "choice": "approve",
+          "operator": "srivenkatreddy"
+        }
+      ],
+      "job": {
+        "evidence_id": "job-final",
+        "job_id": "cash-dividends",
+        "status": "succeeded",
+        "execution_route": null,
+        "resumed_after": null
+      },
+      "settlement": {
+        "evidence_id": "batch-final",
+        "job_id": "cash-dividends",
+        "total": 345,
+        "settled": 345
+      },
+      "receipts": [
+        {
+          "proposal_id": "sha256:dec83c1e6b40735ab530a57fbebf8defd9d8df48c12785d7429f0f57fef13a95",
+          "action": {
+            "tool": "rerun_job",
+            "args": {
+              "job_id": "cash-dividends"
+            }
+          }
+        }
+      ],
+      "passed": true,
+      "failures": []
+    },
+    {
+      "scenario_id": "SC-20",
+      "run_id": "0ad1f218-9e61-4a91-9aa4-e4ba5fb312a3",
+      "fixture_version": "1",
+      "status": "resolved",
+      "summary": "Verified all 576 trades settled after one approved rerun_job action.",
+      "runbook_id": "RB-07",
+      "decisions": [
+        {
+          "proposal_id": "sha256:5d17cb12deb15e2615b16ced961a5034e4fe912dce5fe10adac19290cfc1cb8a",
+          "choice": "approve",
+          "operator": "srivenkatreddy"
+        }
+      ],
+      "job": {
+        "evidence_id": "job-final",
+        "job_id": "futures-variation",
+        "status": "succeeded",
+        "execution_route": null,
+        "resumed_after": null
+      },
+      "settlement": {
+        "evidence_id": "batch-final",
+        "job_id": "futures-variation",
+        "total": 576,
+        "settled": 576
+      },
+      "receipts": [
+        {
+          "proposal_id": "sha256:5d17cb12deb15e2615b16ced961a5034e4fe912dce5fe10adac19290cfc1cb8a",
+          "action": {
+            "tool": "rerun_job",
+            "args": {
+              "job_id": "futures-variation"
+            }
+          }
+        }
+      ],
+      "passed": true,
+      "failures": []
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "scenario_id": "SC-13",
+  "fixture_version": "1",
+  "runbook_id": "RB-04",
+  "job_id": "block-trades",
+  "required_status": "succeeded",
+  "expected_trades": 2000,
+  "expected_settled": 2000,
+  "terminal_status": "resolved",
+  "expected_action": null
+}

@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>{% block title %}Incident queue{% endblock %} · Resilient Ops</title><link rel="stylesheet"
+      href="/static/desk.css"></head>
+    <body>
+        <header>
+            <nav>
+                <a class="brand" href="/">Resilient Ops</a><span class="desk">Approval desk</span>
+            {% if user %}<form class="account" action="/logout" method="post"><span>{{ user.username }}</span><input type="hidden" name="csrf" value="{{ user.csrf }}"><button>Sign out</button></form>{% endif %}</nav></header>
+            <main>
+                {% block body %}{% endblock %}
+            </main>
+        </body>
+    </html>

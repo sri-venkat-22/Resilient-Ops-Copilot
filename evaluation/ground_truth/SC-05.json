@@ -1,0 +1,16 @@
+{
+  "scenario_id": "SC-05",
+  "fixture_version": "1",
+  "runbook_id": "RB-01",
+  "job_id": "novation-net",
+  "required_status": "succeeded",
+  "expected_trades": 1450,
+  "expected_settled": 1450,
+  "terminal_status": "resolved",
+  "expected_action": {
+    "tool": "rerun_job",
+    "args": {
+      "job_id": "novation-net"
+    }
+  }
+}

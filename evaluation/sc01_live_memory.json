@@ -1,0 +1,119 @@
+{
+  "litellm_version": "1.113.0",
+  "model_digest": "357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b",
+  "run_id": "4bf39de3-c796-4705-b58f-55b442c16859",
+  "scenario_id": "SC-01",
+  "provider": "LiteLLM / Ollama",
+  "prior_verification": {
+    "run_id": "8dff21c2-22ac-4e6c-beac-af15b729b5ac",
+    "alert_at": "2026-01-10T02:07:00Z",
+    "status": "resolved",
+    "snapshot": {
+      "scenario_id": "SC-20",
+      "fixture_version": "1",
+      "job": {
+        "evidence_id": "job-final",
+        "job_id": "futures-variation",
+        "status": "succeeded",
+        "execution_route": null,
+        "resumed_after": null
+      },
+      "settlement": {
+        "evidence_id": "batch-final",
+        "job_id": "futures-variation",
+        "total": 576,
+        "settled": 576
+      },
+      "receipts": [
+        {
+          "proposal_id": "sha256:3391d68c97b1ce990a324121a30bee9feca24f7822d8e2d9db18eb93e65172fc",
+          "action": {
+            "tool": "rerun_job",
+            "args": {
+              "job_id": "futures-variation"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "diagnosis": {
+    "model": "qwen2.5:3b",
+    "findings": {
+      "cause_evidence_id": "log-04",
+      "runbook_id": "RB-07",
+      "file_evidence_id": "file-02",
+      "prior_run_ids": [
+        "8dff21c2-22ac-4e6c-beac-af15b729b5ac"
+      ],
+      "recommendation": "rerun_job"
+    },
+    "summary": "[log-04] Input exchange-trades.csv missing. Batch stopped before posting. [file-02] exchange-trades.csv is present. [batch-01] 0 of 1,240 trades settled at diagnosis.",
+    "retrieved": [
+      {
+        "run_id": "8dff21c2-22ac-4e6c-beac-af15b729b5ac",
+        "scenario_id": "SC-20",
+        "runbook_id": "RB-07",
+        "summary": "Missing exchange file during overnight settlement. Variation feed missed the scheduled import. Delivery service reports a delayed transfer. Approved rerun_job on futures-variation; verified 576/576 settled."
+      }
+    ],
+    "input_limit": 3000,
+    "input_tokens": 488,
+    "preflight_bound": 2134
+  },
+  "observations": [
+    [
+      {
+        "evidence_id": "log-03",
+        "at": "2026-01-12T02:06:58Z",
+        "message": "Loaded settlement batch with 1240 pending trades."
+      },
+      {
+        "evidence_id": "log-04",
+        "at": "2026-01-12T02:07:00Z",
+        "message": "Input exchange-trades.csv missing. Batch stopped before posting."
+      }
+    ],
+    {
+      "evidence_id": "file-01",
+      "name": "exchange-trades.csv",
+      "present": false
+    },
+    {
+      "evidence_id": "file-02",
+      "name": "exchange-trades.csv",
+      "present": true
+    }
+  ],
+  "approval": "test fixture",
+  "status": "resolved",
+  "snapshot": {
+    "scenario_id": "SC-01",
+    "fixture_version": "1",
+    "job": {
+      "evidence_id": "job-final",
+      "job_id": "settlement-nightly",
+      "status": "succeeded",
+      "execution_route": null,
+      "resumed_after": null
+    },
+    "settlement": {
+      "evidence_id": "batch-final",
+      "job_id": "settlement-nightly",
+      "total": 1240,
+      "settled": 1240
+    },
+    "receipts": [
+      {
+        "proposal_id": "sha256:dac7351fa3e5e8f80ed3cdd8d59a2fdaef55c4663cf7a446a43645a45a864b35",
+        "action": {
+          "tool": "rerun_job",
+          "args": {
+            "job_id": "settlement-nightly"
+          }
+        }
+      }
+    ]
+  },
+  "private_key_passed": true
+}
