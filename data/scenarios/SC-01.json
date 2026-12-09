@@ -1,0 +1,14 @@
+{
+  "scenario_id": "SC-01",
+  "fixture_version": "1",
+  "alert_at": "2026-01-12T02:07:00Z",
+  "job": {"evidence_id": "job-01", "job_id": "settlement-nightly", "status": "failed"},
+  "logs": [
+    {"evidence_id": "log-03", "at": "2026-01-12T02:06:58Z", "message": "Loaded settlement batch with 1240 pending trades."},
+    {"evidence_id": "log-04", "at": "2026-01-12T02:07:00Z", "message": "Input exchange-trades.csv missing. Batch stopped before posting."}
+  ],
+  "file_name": "exchange-trades.csv",
+  "file_arrives_on_check": 2,
+  "settlement": {"evidence_id": "batch-01", "job_id": "settlement-nightly", "total": 1240, "settled": 0},
+  "runbook_id": "RB-07"
+}

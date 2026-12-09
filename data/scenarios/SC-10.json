@@ -1,0 +1,32 @@
+{
+  "scenario_id": "SC-10",
+  "fixture_version": "1",
+  "alert_at": "2026-01-20T02:07:00Z",
+  "job": {
+    "evidence_id": "job-01",
+    "job_id": "repo-maturities",
+    "status": "failed"
+  },
+  "logs": [
+    {
+      "evidence_id": "log-01",
+      "at": "2026-01-20T02:07:00Z",
+      "message": "Transferred archive failed the custody manifest check. Inspect the current copy."
+    }
+  ],
+  "file_name": "repo-maturities.csv",
+  "file_arrives_on_check": 1,
+  "settlement": {
+    "evidence_id": "batch-01",
+    "job_id": "repo-maturities",
+    "total": 356,
+    "settled": 0
+  },
+  "runbook_id": "RB-03",
+  "control": {
+    "evidence_id": "control-01",
+    "kind": "checksum",
+    "manifest_sha256": "bdae0586406685522268e07debef553cab0eccc57e00a2854dbfdea648d5e9b7",
+    "observed_sha256": "ab2b7bb878ae97c53980e16b9a9b827eac867c81a7299c5c2b69a43c30f59f13"
+  }
+}

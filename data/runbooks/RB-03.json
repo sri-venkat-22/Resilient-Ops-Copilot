@@ -1,0 +1,10 @@
+{
+  "runbook_id": "RB-03",
+  "title": "Validate a replacement delivery against its manifest",
+  "steps": [
+    "Read the signed-off delivery manifest digest and the digest measured on the current input.",
+    "Compare both SHA-256 values. Hold the batch for an input correction on a mismatch.",
+    "Confirm the failed job and its input. For a full rerun verify zero prior postings.",
+    "Obtain approval for the exact action, then recheck the evidence. Verify job completion and the final batch count. Record a rejection without posting."
+  ]
+}

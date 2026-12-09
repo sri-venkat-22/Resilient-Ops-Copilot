@@ -1,0 +1,34 @@
+{
+  "scenario_id": "SC-04",
+  "fixture_version": "1",
+  "alert_at": "2026-01-14T02:07:00Z",
+  "job": {
+    "evidence_id": "job-01",
+    "job_id": "cash-sweep",
+    "status": "failed"
+  },
+  "logs": [
+    {
+      "evidence_id": "log-01",
+      "at": "2026-01-14T02:07:00Z",
+      "message": "Cash sweep was held when the cash ledger roll was delayed. Inspect the date of its freeze marker."
+    }
+  ],
+  "file_name": "cash-sweep.csv",
+  "file_arrives_on_check": 1,
+  "settlement": {
+    "evidence_id": "batch-01",
+    "job_id": "cash-sweep",
+    "total": 280,
+    "settled": 0
+  },
+  "runbook_id": "RB-01",
+  "control": {
+    "evidence_id": "control-01",
+    "kind": "dependency",
+    "upstream_job": "cash-ledger-freeze",
+    "closed": true,
+    "business_date": "2026-01-14",
+    "required_date": "2026-01-14"
+  }
+}

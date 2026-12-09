@@ -1,0 +1,10 @@
+{
+  "runbook_id": "RB-01",
+  "title": "Upstream close arrived after the settlement cutoff",
+  "steps": [
+    "Read the upstream job name, close flag and business date.",
+    "Match the confirmed close date to the settlement date. Escalate a missing or stale close.",
+    "Confirm the failed job and its input. For a full rerun verify zero prior postings.",
+    "Obtain approval for the exact action, then recheck the evidence. Verify job completion and the final batch count. Record a rejection without posting."
+  ]
+}

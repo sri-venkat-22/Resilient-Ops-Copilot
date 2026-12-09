@@ -1,0 +1,32 @@
+{
+  "scenario_id": "SC-09",
+  "fixture_version": "1",
+  "alert_at": "2026-01-19T02:07:00Z",
+  "job": {
+    "evidence_id": "job-01",
+    "job_id": "fund-units",
+    "status": "failed"
+  },
+  "logs": [
+    {
+      "evidence_id": "log-01",
+      "at": "2026-01-19T02:07:00Z",
+      "message": "Provider replaced a truncated delivery. Validate its bytes before retrying."
+    }
+  ],
+  "file_name": "fund-units.csv",
+  "file_arrives_on_check": 1,
+  "settlement": {
+    "evidence_id": "batch-01",
+    "job_id": "fund-units",
+    "total": 720,
+    "settled": 0
+  },
+  "runbook_id": "RB-03",
+  "control": {
+    "evidence_id": "control-01",
+    "kind": "checksum",
+    "manifest_sha256": "48767e4fe7515b527ceaf5986ce870e1a06d68c15514495aa1e7a72ca746ced1",
+    "observed_sha256": "48767e4fe7515b527ceaf5986ce870e1a06d68c15514495aa1e7a72ca746ced1"
+  }
+}

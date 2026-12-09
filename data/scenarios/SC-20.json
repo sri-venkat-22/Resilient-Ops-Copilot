@@ -1,0 +1,26 @@
+{
+  "scenario_id": "SC-20",
+  "fixture_version": "1",
+  "alert_at": "2026-01-30T02:07:00Z",
+  "job": {
+    "evidence_id": "job-01",
+    "job_id": "futures-variation",
+    "status": "failed"
+  },
+  "logs": [
+    {
+      "evidence_id": "log-01",
+      "at": "2026-01-30T02:07:00Z",
+      "message": "Variation feed missed the scheduled import. Delivery service reports a delayed transfer."
+    }
+  ],
+  "file_name": "futures-variation.csv",
+  "file_arrives_on_check": 2,
+  "settlement": {
+    "evidence_id": "batch-01",
+    "job_id": "futures-variation",
+    "total": 576,
+    "settled": 0
+  },
+  "runbook_id": "RB-07"
+}

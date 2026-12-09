@@ -1,0 +1,32 @@
+{
+  "scenario_id": "SC-08",
+  "fixture_version": "1",
+  "alert_at": "2026-01-18T02:07:00Z",
+  "job": {
+    "evidence_id": "job-01",
+    "job_id": "fx-allocations",
+    "status": "failed"
+  },
+  "logs": [
+    {
+      "evidence_id": "log-01",
+      "at": "2026-01-18T02:07:00Z",
+      "message": "Recovery marker and posting ledger disagree on the last committed allocation."
+    }
+  ],
+  "file_name": "fx-allocations.csv",
+  "file_arrives_on_check": 1,
+  "settlement": {
+    "evidence_id": "batch-01",
+    "job_id": "fx-allocations",
+    "total": 500,
+    "settled": 211
+  },
+  "runbook_id": "RB-02",
+  "control": {
+    "evidence_id": "control-01",
+    "kind": "checkpoint",
+    "checkpoint_id": "fx-210",
+    "committed_rows": 210
+  }
+}

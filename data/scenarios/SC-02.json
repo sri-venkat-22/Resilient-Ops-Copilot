@@ -1,0 +1,26 @@
+{
+  "scenario_id": "SC-02",
+  "fixture_version": "1",
+  "alert_at": "2026-01-12T02:07:00Z",
+  "job": {
+    "evidence_id": "job-01",
+    "job_id": "options-expiry",
+    "status": "failed"
+  },
+  "logs": [
+    {
+      "evidence_id": "log-01",
+      "at": "2026-01-12T02:07:00Z",
+      "message": "Expiry input was still missing when the delivery window closed."
+    }
+  ],
+  "file_name": "options-expiry.csv",
+  "file_arrives_on_check": null,
+  "settlement": {
+    "evidence_id": "batch-01",
+    "job_id": "options-expiry",
+    "total": 815,
+    "settled": 0
+  },
+  "runbook_id": "RB-07"
+}

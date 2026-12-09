@@ -1,0 +1,8 @@
+[
+  {
+    "run_id": "1beb177e-e49a-4266-847b-ae912320c362",
+    "scenario_id": "SC-03",
+    "runbook_id": "RB-01",
+    "summary": "Clearing close timed out waiting for the upstream acknowledgment. After the close for the required business date was confirmed, the approved job rerun settled all 630 trades."
+  }
+]

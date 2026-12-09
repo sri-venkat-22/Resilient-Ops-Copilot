@@ -1,0 +1,32 @@
+{
+  "scenario_id": "SC-07",
+  "fixture_version": "1",
+  "alert_at": "2026-01-17T02:07:00Z",
+  "job": {
+    "evidence_id": "job-01",
+    "job_id": "bond-coupons",
+    "status": "failed"
+  },
+  "logs": [
+    {
+      "evidence_id": "log-01",
+      "at": "2026-01-17T02:07:00Z",
+      "message": "Process exited during the final coupon segment. Two coupons remain in the queue."
+    }
+  ],
+  "file_name": "bond-coupons.csv",
+  "file_arrives_on_check": 1,
+  "settlement": {
+    "evidence_id": "batch-01",
+    "job_id": "bond-coupons",
+    "total": 402,
+    "settled": 400
+  },
+  "runbook_id": "RB-02",
+  "control": {
+    "evidence_id": "control-01",
+    "kind": "checkpoint",
+    "checkpoint_id": "cpn-400",
+    "committed_rows": 400
+  }
+}

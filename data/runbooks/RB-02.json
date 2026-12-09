@@ -1,0 +1,10 @@
+{
+  "runbook_id": "RB-02",
+  "title": "Restart a partially posted batch from a checkpoint",
+  "steps": [
+    "Compare the checkpoint's committed row with the posted trade count. A usable checkpoint must be strictly inside the batch.",
+    "Propose resume_batch with the checkpoint ID and last posted row. Escalate any disagreement to reconciliation.",
+    "Confirm the failed job and its input. For a full rerun verify zero prior postings.",
+    "Obtain approval for the exact action, then recheck the evidence. Verify job completion and the final batch count. Record a rejection without posting."
+  ]
+}

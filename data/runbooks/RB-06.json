@@ -1,0 +1,10 @@
+{
+  "runbook_id": "RB-06",
+  "title": "Reconcile the sender trailer and received trade counts",
+  "steps": [
+    "Read the sender control total, receiver count and loaded settlement batch size.",
+    "Require all counts to match before posting. Escalate discrepancies to the feed owner.",
+    "Confirm the failed job and its input. For a full rerun verify zero prior postings.",
+    "Obtain approval for the exact action, then recheck the evidence. Verify job completion and the final batch count. Record a rejection without posting."
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "runbook_id": "RB-04",
+  "title": "Reconcile a completion alert against the posting ledger",
+  "steps": [
+    "Read the actual job status, expected batch size, settled count and independent ledger count.",
+    "Close the incident without a write only if the job succeeded and all three counts match. Escalate contradictory evidence."
+  ]
+}

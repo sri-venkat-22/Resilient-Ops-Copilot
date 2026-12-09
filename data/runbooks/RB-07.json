@@ -1,0 +1,11 @@
+{
+  "runbook_id": "RB-07",
+  "title": "Missing exchange file during overnight settlement",
+  "steps": [
+    "Inspect job status, batch counts and the missing-file log entry.",
+    "Check for the named exchange input. If it remains absent after the allotted checks, escalate with the latest observation.",
+    "Once the file is present, propose rerun_job for the failed job. Include the file observation, failure evidence and this runbook.",
+    "Obtain operator approval for the exact proposal and recheck prerequisites before executing once. Record a rejection and stop if the operator declines.",
+    "Verify the job succeeded and every trade in the batch settled. Escalate any discrepancy."
+  ]
+}

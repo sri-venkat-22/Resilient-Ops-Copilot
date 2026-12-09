@@ -1,0 +1,34 @@
+{
+  "scenario_id": "SC-15",
+  "fixture_version": "1",
+  "alert_at": "2026-01-25T02:07:00Z",
+  "job": {
+    "evidence_id": "job-01",
+    "job_id": "treasury-funding",
+    "status": "failed"
+  },
+  "logs": [
+    {
+      "evidence_id": "log-01",
+      "at": "2026-01-25T02:07:00Z",
+      "message": "Treasury route lost its primary connection. Verify the named secondary is caught up."
+    }
+  ],
+  "file_name": "treasury-funding.csv",
+  "file_arrives_on_check": 1,
+  "settlement": {
+    "evidence_id": "batch-01",
+    "job_id": "treasury-funding",
+    "total": 72,
+    "settled": 0
+  },
+  "runbook_id": "RB-05",
+  "control": {
+    "evidence_id": "control-01",
+    "kind": "standby",
+    "primary_online": false,
+    "standby_online": true,
+    "standby_name": "funding-east",
+    "lag_rows": 0
+  }
+}

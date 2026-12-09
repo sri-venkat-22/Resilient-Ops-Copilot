@@ -1,0 +1,34 @@
+{
+  "scenario_id": "SC-14",
+  "fixture_version": "1",
+  "alert_at": "2026-01-24T02:07:00Z",
+  "job": {
+    "evidence_id": "job-01",
+    "job_id": "rates-clearing",
+    "status": "failed"
+  },
+  "logs": [
+    {
+      "evidence_id": "log-01",
+      "at": "2026-01-24T02:07:00Z",
+      "message": "Primary rates writer unavailable before its first posting. Check the warm standby."
+    }
+  ],
+  "file_name": "rates-clearing.csv",
+  "file_arrives_on_check": 1,
+  "settlement": {
+    "evidence_id": "batch-01",
+    "job_id": "rates-clearing",
+    "total": 840,
+    "settled": 0
+  },
+  "runbook_id": "RB-05",
+  "control": {
+    "evidence_id": "control-01",
+    "kind": "standby",
+    "primary_online": false,
+    "standby_online": true,
+    "standby_name": "rates-west",
+    "lag_rows": 0
+  }
+}

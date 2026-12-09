@@ -1,0 +1,32 @@
+{
+  "scenario_id": "SC-18",
+  "fixture_version": "1",
+  "alert_at": "2026-01-28T02:07:00Z",
+  "job": {
+    "evidence_id": "job-01",
+    "job_id": "overnight-net",
+    "status": "failed"
+  },
+  "logs": [
+    {
+      "evidence_id": "log-01",
+      "at": "2026-01-28T02:07:00Z",
+      "message": "A competing overnight writer held the posting lock at startup. Query current lock holders."
+    }
+  ],
+  "file_name": "overnight-net.csv",
+  "file_arrives_on_check": 1,
+  "settlement": {
+    "evidence_id": "batch-01",
+    "job_id": "overnight-net",
+    "total": 1920,
+    "settled": 0
+  },
+  "runbook_id": "RB-08",
+  "control": {
+    "evidence_id": "control-01",
+    "kind": "lock",
+    "active_writers": 0,
+    "rollback_complete": true
+  }
+}
