@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import os
 import re
 from pathlib import Path
 
@@ -28,7 +29,12 @@ class AnswerKey(Record):
 def load_key(scenario_id: str) -> AnswerKey:
     if not re.fullmatch(r"SC-[0-9]{2}", scenario_id):
         raise ValueError("Invalid scenario ID")
-    path = Path(__file__).with_name("ground_truth") / f"{scenario_id}.json"
+    path = (
+        Path(
+            os.getenv("EVALUATION_KEYS_PATH", Path(__file__).with_name("ground_truth"))
+        )
+        / f"{scenario_id}.json"
+    )
     return AnswerKey.model_validate_json(path.read_bytes())
 
 

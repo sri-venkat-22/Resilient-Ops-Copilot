@@ -300,7 +300,7 @@ def api_router(path: Path, worker: Worker) -> APIRouter:
                     {"all-minilm", "all-minilm:latest"} & installed
                 ):
                     raise HTTPException(503, "Configured local models unavailable.")
-            if not worker.thread.is_alive():
+            if not worker.available():
                 raise HTTPException(503, "Worker unavailable.")
         except (sqlite3.Error, OSError, ValueError, httpx.HTTPError, KeyError) as exc:
             raise HTTPException(503, "Dependency unavailable.") from exc

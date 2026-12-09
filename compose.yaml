@@ -1,0 +1,46 @@
+x-runtime: &runtime
+  image: settlement-copilot:local
+  build: .
+  extra_hosts: ["host.docker.internal:host-gateway"]
+  environment: &settings
+    APP_DB_PATH: /state/app.db
+    CHECKPOINT_DB_PATH: /state/checkpoints.db
+    CHROMA_PATH: /state/verified.chroma
+    OLLAMA_BASE_URL: ${CONTAINER_OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+    PRIMARY_MODEL: ${PRIMARY_MODEL:-qwen2.5:3b}
+    FALLBACK_MODEL: ${FALLBACK_MODEL:-qwen2.5:1.5b}
+    OTEL_EXPORTER_OTLP_ENDPOINT: ${CONTAINER_OTLP_ENDPOINT:-http://phoenix:6006}
+    COOKIE_SECURE: ${COOKIE_SECURE:-false}
+  volumes: ["state:/state"]
+services:
+  web:
+    <<: *runtime
+    environment:
+      <<: *settings
+      EXTERNAL_WORKER: "1"
+      WEB_HOST: 0.0.0.0
+    command: ["web"]
+    ports: ["127.0.0.1:8000:8000"]
+  worker:
+    <<: *runtime
+    command: ["worker","--serve"]
+  phoenix:
+    image: arizephoenix/phoenix:version-22.2.0
+    ports: ["127.0.0.1:${PHOENIX_PORT:-6006}:6006"]
+    volumes: ["phoenix:/mnt/data"]
+    environment:
+      PHOENIX_TELEMETRY_ENABLED: "false"
+      PHOENIX_ALLOW_EXTERNAL_RESOURCES: "false"
+      PHOENIX_WORKING_DIR: /mnt/data
+  evaluator:
+    <<: *runtime
+    profiles: ["evaluation"]
+    command: ["evaluate","--output","/state/matrix"]
+    environment:
+      <<: *settings
+      EVALUATION_SOURCE_ROOT: /app
+      EVALUATION_KEYS_PATH: /keys
+    volumes: ["state:/state","./evaluation/ground_truth:/keys:ro"]
+volumes:
+  state:
+  phoenix:

@@ -6,6 +6,7 @@ import sqlite3
 from typing import Any, Literal
 
 import httpx
+from opentelemetry import trace
 from pydantic import ValidationError
 
 from .memory import Prior, retrieve
@@ -205,6 +206,15 @@ def review(
         },
         stream=False,
     )
+    active_span = trace.get_current_span()
+    for field, key in (
+        ("prompt_tokens", "prompt"),
+        ("completion_tokens", "completion"),
+        ("total_tokens", "total"),
+    ):
+        count = getattr(response.usage, field, None)
+        if isinstance(count, int):
+            active_span.set_attribute("llm.token_count." + key, count)
     tokens = response.usage.prompt_tokens
     if not isinstance(tokens, int) or not 0 < tokens <= context.bound <= input_limit:
         raise ValueError("Invalid or over-budget Ollama prompt usage")

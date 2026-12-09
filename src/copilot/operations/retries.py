@@ -10,6 +10,7 @@ from typing import TypedDict, TypeVar
 from pydantic import Field
 from pydantic_core import to_jsonable_python
 
+from ..tracing import span
 from .fixtures import Record
 from .registry import TOOLS
 
@@ -55,13 +56,14 @@ class ReadSession:
             sample = int.from_bytes(hashlib.sha256(key.encode()).digest()[:8], "big")
             detail = {"tool": name, "call": call, "attempt": attempt}
             try:
-                if sample < self.policy.fault_rate * (1 << 64):
-                    raise TimeoutError("injected tool timeout")
-                started = time.monotonic()
-                value = tool(argument)
-                if time.monotonic() - started > spec.timeout_seconds:
-                    raise TimeoutError(f"{name} exceeded its timeout")
-                spec.output_schema.model_validate(value)
+                with span(name, "TOOL", attempt=attempt, call=call):
+                    if sample < self.policy.fault_rate * (1 << 64):
+                        raise TimeoutError("injected tool timeout")
+                    started = time.monotonic()
+                    value = tool(argument)
+                    if time.monotonic() - started > spec.timeout_seconds:
+                        raise TimeoutError(f"{name} exceeded its timeout")
+                    spec.output_schema.model_validate(value)
             except TimeoutError as exc:
                 delay = BACKOFF[attempt - 1] if attempt < limit else 0.0
                 self.events.append(

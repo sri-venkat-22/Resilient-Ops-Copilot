@@ -191,3 +191,34 @@ uv run ruff check .
 uv run ruff format --check .
 uv run mypy
 ```
+
+## Local evaluation and tracing
+
+Use Python 3.11 and `uv sync --frozen`. Run `uv run copilot migrate` and `uv run copilot seed` to create the schema and validate the packaged fixture catalog. Install the models with `ollama pull qwen2.5:3b`, `ollama pull qwen2.5:1.5b`, and `ollama pull all-minilm`. Start Phoenix in a separate terminal with the following settings.
+
+```sh
+PHOENIX_HOST=127.0.0.1 PHOENIX_TELEMETRY_ENABLED=false PHOENIX_ALLOW_EXTERNAL_RESOURCES=false \
+  PHOENIX_WORKING_DIR="$PWD/traces/phoenix" uvx --python 3.11 --from arize-phoenix==22.2.0 phoenix serve
+```
+
+Export the settings from `.env.example` using `set -a; . ./.env.example; set +a`. Open the settlement-copilot project at [local Phoenix](http://127.0.0.1:6006). Each run has a creation span and graph-node spans. Tool attempts, retrieval and model calls appear beneath their nodes. Worker processes derive the same trace identity after an approval or restart.
+
+```sh
+uv run copilot evaluate --output var/matrix
+uv run copilot evaluate --output var/matrix --review
+uv run python -m evaluation.crash_suite > docs/evaluation/crash-suite.json
+uv run python -m evaluation.score_matrix
+uv run python -m evaluation.score_matrix --offline
+```
+
+The first command advances five batches of 20 live runs. The review command displays each pending proposal and records the operator’s choice against its digest. Repeating either command reuses the isolated databases. Run the score command after reviews to refresh the trace export. Offline scoring uses the archived records. Final resolution and uplift require terminal results for all cases in the corresponding batches. Test approvals used by the crash suite and demo are separate from the measured runs.
+
+## Containers and recovery
+
+`docker compose build` creates the shared web/worker image. Run `docker compose up -d phoenix worker web` and `docker compose run --rm web create-user night-operator`. Runtime state and Phoenix use separate named volumes. With Colima, set `CONTAINER_OLLAMA_BASE_URL=http://host.lima.internal:11434`. The evaluator profile mounts the grading keys read-only. The web and worker images contain the public simulation data. Use `docker compose exec worker python -c 'import os,httpx; print(httpx.get(os.environ["OLLAMA_BASE_URL"]+"/api/tags").status_code)'` to test host connectivity.
+
+For an offline backup, stop intake and the worker before copying the database pair. Run `scripts/backup.sh APP_DB CHECKPOINT_DB NEW_ARCHIVE_DIR` and `scripts/restore.sh ARCHIVE_DIR NEW_STATE_DIR`. The restore verifies snapshot digests and SQLite integrity before publishing the restored directory. Point both database settings at that directory and run the worker. Verified memory is rebuilt from reports and seeds.
+
+The measured workspace includes a [six-page evaluation report](docs/evaluation/settlement-report.pdf), [scenario scores](docs/evaluation/matrix-scores.json), [operator decision sheet](docs/evaluation/operator-review.md), [Phoenix trace capture](docs/demo/phoenix-trace.png), and [narrated recovery replay](docs/demo/recovery.mp4). The [demo guide](docs/demo/presentation.md) includes a ten-minute sequence and Q&A prompts. To regenerate the report after scoring, run `uv run --script scripts/evaluation_report.py`.
+
+At the review checkpoint, v2 and v1 produced different workflow states for two of the twenty clean paired incidents. V2 proposed an action for SC-05 and resolved SC-13 through ledger verification. V1 escalated both cases. The offline archive preserves each diagnosis and the grader result once terminal.

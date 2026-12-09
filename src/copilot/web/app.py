@@ -149,7 +149,8 @@ def create_app(db_path: Path) -> FastAPI:
                 )
             except ValueError as exc:
                 raise HTTPException(409, str(exc)) from exc
-        background.add_task(resume, run_id)
+        if not worker.external:
+            background.add_task(resume, run_id)
         return RedirectResponse(f"/runs/{run_id}", 303)
 
     return app

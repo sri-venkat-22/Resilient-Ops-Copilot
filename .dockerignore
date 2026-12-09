@@ -1,0 +1,17 @@
+**
+!pyproject.toml
+!uv.lock
+!README.md
+!src/
+!src/**
+!migrations/
+!migrations/**
+!data/
+!data/**
+!evaluation/
+!evaluation/*.py
+**/__pycache__/
+**/.DS_Store
+
+evaluation/ground_truth/
+evaluation/*.json

@@ -1,0 +1,72 @@
+[
+  {
+    "stage": "investigating",
+    "before": "investigating",
+    "after": "resolved",
+    "run_id": "9ce3e998-1466-48f0-9891-5d67830de9f6",
+    "worker_exit": -9,
+    "job_updates": 1,
+    "passed": true
+  },
+  {
+    "stage": "awaiting_approval",
+    "before": "awaiting_approval",
+    "after": "resolved",
+    "run_id": "c0da3baf-e8b7-497e-b38a-6e854584fb6d",
+    "worker_exit": -9,
+    "job_updates": 1,
+    "passed": true
+  },
+  {
+    "stage": "approved",
+    "before": "executing",
+    "after": "resolved",
+    "run_id": "3f6de812-8110-402f-894b-dbbb04a83069",
+    "worker_exit": -9,
+    "job_updates": 1,
+    "passed": true
+  },
+  {
+    "stage": "committed",
+    "scenario_id": "SC-01",
+    "thread_id": "62c14f6e-b5b5-4563-a0fc-78bcba82e405",
+    "proposal_id": "sha256:c4cce6e6052f3217ce19582efd585d93bbff703822835d2291fa43b2cd36d31d",
+    "worker_exit": -9,
+    "signal": "SIGKILL",
+    "approval": "test fixture",
+    "after_kill": {
+      "checkpoint_id": "1f1f3e4c-cc9c-6a1e-8004-3acadd9497c6",
+      "next_nodes": [
+        "execute"
+      ],
+      "status": "verifying",
+      "approvals": 1,
+      "resource_writes": 1,
+      "rerun_events": 1,
+      "receipts": 1,
+      "settled": 1240,
+      "total": 1240
+    },
+    "after_restart": {
+      "checkpoint_id": "1f1f3e4c-f3fa-6a98-8006-19b0b0beb2ab",
+      "next_nodes": [],
+      "status": "resolved",
+      "approvals": 1,
+      "resource_writes": 1,
+      "rerun_events": 1,
+      "receipts": 1,
+      "settled": 1240,
+      "total": 1240
+    },
+    "private_key_passed": true
+  },
+  {
+    "stage": "before_report",
+    "before": "verifying",
+    "after": "resolved",
+    "run_id": "de9e6882-67b2-404a-b85c-e4f180d317ef",
+    "worker_exit": -9,
+    "job_updates": 1,
+    "passed": true
+  }
+]

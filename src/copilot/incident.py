@@ -17,6 +17,7 @@ from .operations.outcome import Action, ObservedOutcome, Receipt
 from .operations.registry import validate_action
 from .operations.retries import ReadEvent
 from .prompt import Prompt
+from .tracing import trace_id
 
 
 class Proposal(Record):
@@ -41,7 +42,7 @@ Choice = Literal["approve", "reject"]
 def _event(db: sqlite3.Connection, run_id: str, event: str, data: object) -> None:
     db.execute(
         "INSERT INTO events(run_id,event,data_json,event_key,kind,trace_id) VALUES (?,?,?,?,?,?)",
-        (run_id, event, json.dumps(data), str(uuid4()), event, run_id),
+        (run_id, event, json.dumps(data), str(uuid4()), event, trace_id(run_id)),
     )
 
 

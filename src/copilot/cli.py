@@ -1,11 +1,13 @@
 """Inspect synthetic evidence and review durable local rerun proposals."""
 
 import argparse
+import fcntl
 import getpass
 import json
 import os
 import pwd
 import sqlite3
+import time
 from pathlib import Path
 from uuid import uuid4
 
@@ -29,6 +31,13 @@ def main() -> None:
     commands = parser.add_subparsers(dest="command", required=True)
     serve = commands.add_parser("web", help="serve the local approval desk")
     serve.add_argument("--port", type=int, default=8000)
+    commands.add_parser("migrate", help="apply pending SQLite migrations")
+    commands.add_parser("seed", help="validate the versioned fixture catalog")
+    evaluate = commands.add_parser(
+        "evaluate", help="run or review the measured five-batch matrix"
+    )
+    evaluate.add_argument("--output", type=Path, required=True)
+    evaluate.add_argument("--review", action="store_true")
     user = commands.add_parser("create-user", help="create a web login")
     user.add_argument("username")
     user.add_argument("--role", choices=["operator", "auditor"], default="operator")
@@ -66,6 +75,9 @@ def main() -> None:
     worker = commands.add_parser(
         "worker", help="resume unfinished graph threads until idle"
     )
+    worker.add_argument(
+        "--serve", action="store_true", help="continuously drain the queue"
+    )
     worker.add_argument("run_id", nargs="?", help="resume only this run")
     decision.add_argument(
         "--defer", action="store_true", help="save the decision for a separate worker"
@@ -96,14 +108,42 @@ def main() -> None:
         return
 
     try:
+        if args.command == "evaluate":
+            from evaluation.matrix import run as run_matrix
+
+            run_matrix(args.output.resolve(), args.review)
+            return
         if args.command == "web":
             import uvicorn
 
             from .web.app import create_app
 
-            uvicorn.run(create_app(args.db), host="127.0.0.1", port=args.port)
+            uvicorn.run(
+                create_app(args.db),
+                host=os.getenv("WEB_HOST", "127.0.0.1"),
+                port=args.port,
+            )
             return
         with open_db(args.db) as db:
+            if args.command == "migrate":
+                print(
+                    "Application schema",
+                    db.execute("PRAGMA user_version").fetchone()[0],
+                )
+                return
+            if args.command == "seed":
+                # Runtime inputs are versioned package resources. Validate all
+                # references and materialize them only when a run is enqueued.
+                for case in scenario_ids():
+                    investigate(load_scenario(case))
+                print(f"{len(scenario_ids())} scenarios ready")
+                return
+            if args.command == "worker" and args.serve:
+                with args.db.with_suffix(".worker.lock").open("a") as lock:
+                    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    while True:
+                        work(db)
+                        time.sleep(1)
             if args.command == "create-user":
                 from .web.auth import create_user
 

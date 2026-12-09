@@ -12,3 +12,8 @@ dist/
 traces/
 *.db.lock
 *.chroma/
+var/
+*.gguf
+*.safetensors
+.DS_Store
+*.worker.lock

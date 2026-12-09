@@ -20,6 +20,7 @@ from .operations.fixtures import Scenario
 from .operations.investigation import Investigation, investigate
 from .operations.retries import FaultPolicy, ReadEvent, ReadExhausted, ReadSession
 from .prompt import Prompt, PromptVersion, load_prompt
+from .tracing import created, node
 
 __all__ = ["decide", "enqueue", "report", "start", "work"]
 
@@ -47,6 +48,7 @@ def build_graph(
         ).fetchone()
         return Scenario.model_validate_json(row[0])
 
+    @node
     def collect(state: State) -> State:
         # A saved Week 1 proposal can enter the graph at its existing review point.
         run_id = state["run_id"]
@@ -98,6 +100,7 @@ def build_graph(
             "read_events": session.events,
         }
 
+    @node
     def analyze(state: State) -> State:
         row = db.execute(
             """SELECT model,prompt_json,policy_json FROM diagnosis_requests
@@ -128,6 +131,7 @@ def build_graph(
             return {"review_error": f"{type(exc).__name__}: {str(exc)[:400]}"}
         return {"review_json": review.model_dump_json()}
 
+    @node
     def propose(state: State) -> State:
         run_id = state["run_id"]
         row = db.execute(
@@ -162,6 +166,7 @@ def build_graph(
             "route": "done",
         }
 
+    @node
     def approval(state: State) -> State:
         row = db.execute(
             "SELECT decision FROM decisions WHERE proposal_id=?",
@@ -174,6 +179,7 @@ def build_graph(
             "route": "execute" if row[0] == "approve" else "done",
         }
 
+    @node
     def execute(state: State) -> State:
         run_id = state["run_id"]
         current = incident.get_run(db, run_id)
@@ -191,6 +197,7 @@ def build_graph(
             }
         return {"step": "verifying", "route": "execute"}
 
+    @node
     def verify(state: State) -> State:
         incident.verify(db, state["run_id"], state["proposal_id"])
         status = incident.get_run(db, state["run_id"])["status"]
@@ -370,6 +377,7 @@ def enqueue(
             ),
         )
         incident.store_fixture(db, run_id, scenario)
+    created(run_id, scenario.scenario_id)
     return run_id
 
 

@@ -11,6 +11,7 @@ from . import model
 from .memory import retrieve
 from .operations.investigation import Investigation
 from .prompt import Prompt, load_prompt
+from .tracing import span
 
 FAILURE_LIMIT = 3
 COOLDOWN = 30.0
@@ -171,8 +172,13 @@ def diagnose(
     deadline = time.monotonic() + TOTAL_TIMEOUT - elapsed
     base = os.environ.get("OLLAMA_BASE_URL", "http://127.0.0.1:11434").rstrip("/")
     endpoint = hashlib.sha256(base.encode()).hexdigest()
-    priors = retrieve(db, run_id, evidence, base)
-    fallback = next(name for name in model.MODELS if name != primary)
+    with span("retrieve verified history", "RETRIEVER"):
+        priors = retrieve(db, run_id, evidence, base)
+    fallback = os.environ.get("FALLBACK_MODEL") or next(
+        name for name in model.MODELS if name != primary
+    )
+    if fallback not in model.MODELS or fallback == primary:
+        raise ValueError("Choose a supported fallback distinct from the primary.")
     errors: list[str] = []
     outcome, detail = "", ""
     for stage, name in (
@@ -199,9 +205,10 @@ def diagnose(
         outcome, detail = row["outcome"], row["detail"]
         if outcome == "started":
             try:
-                review = model.review(
-                    db, run_id, name, evidence, selected_prompt, priors, timeout
-                )
+                with span("model." + stage, "LLM", model=name):
+                    review = model.review(
+                        db, run_id, name, evidence, selected_prompt, priors, timeout
+                    )
             except Exception as exc:  # noqa: BLE001 -- classify a single provider call
                 outcome, detail = _failure(exc)
                 _finish(db, row, endpoint, outcome, detail)
