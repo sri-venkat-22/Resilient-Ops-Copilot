@@ -219,6 +219,10 @@ The first command advances five batches of 20 live runs. The review command disp
 
 For an offline backup, stop intake and the worker before copying the database pair. Run `scripts/backup.sh APP_DB CHECKPOINT_DB NEW_ARCHIVE_DIR` and `scripts/restore.sh ARCHIVE_DIR NEW_STATE_DIR`. The restore verifies snapshot digests and SQLite integrity before publishing the restored directory. Point both database settings at that directory and run the worker. Verified memory is rebuilt from reports and seeds.
 
+## Phase 6 rerun
+
+All five batches reached operator review or a terminal state under the revised recovery policy. Phoenix returned complete span trees through that point for all 100 runs. The 61 new proposals await operator decisions. In batch C, two read-only cases resolved, three cases correctly escalated and 15 proposals await execution and grading. Final resolution and uplift require the terminal results. [Rerun decision sheet](docs/evaluation/rerun-operator-review.md)
+
 ## Phase 6 evaluation at v1.0
 
 All 100 runs reached a terminal state. The operator approved all 56 proposals from the original decision sheet. Each approval matched one committed receipt by run and proposal digest. The grader accepted 72 outcomes, comprising 59 correct resolutions and 13 expected escalations. The remaining 28 runs escalated and failed grading. [Decision sheet at the review checkpoint](docs/evaluation/operator-review.md) · [Final case archive](docs/evaluation/matrix-evidence.json)
