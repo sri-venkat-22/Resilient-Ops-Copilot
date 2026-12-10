@@ -38,3 +38,11 @@ The ten-minute recording follows SC-01 from alert to receipt and shows the final
 ## Live Q&A replay
 
 **What happened after a worker crash?** In a fresh SC-01 demonstration, the harness killed the worker after it committed the approved job update and before the graph saved its execution checkpoint. A new worker saw the receipt, verified all 1,240 settled trades and closed the run. A database trigger counted exactly one job update across both processes. The successful replay used a 120-second subprocess timeout after the first attempt reached the 30-second limit. [Observed before-and-after state](live-crash-replay.json)
+
+## Live walkthrough evidence · 10 December 2026
+
+The audience followed a fresh SC-01 investigation using prompt v2, seed 16 and 30% configured read faults. Three of ten read attempts timed out. The retry of the second file check observed the arrival of the missing file. At the review checkpoint the job was failed with 0/1,240 settled. Backing up and restoring the database pair preserved the same run ID and approval checkpoint. A separate run with healing disabled stopped on its first log-read timeout with zero receipts. [Live investigation trace](http://127.0.0.1:6006/projects/UHJvamVjdDoy/traces/b2745d980666a80706584a2788d32b67)
+
+For execution and verification, the presenter restored an isolated copy of the already approved batch C / SC-03 run and replayed its exact proposal. The executor returned the existing receipt for 630/630 settled. SQLite held one decision, one receipt and 26 events before and after replay. A new trigger counted zero additional job updates. [Measured SC-03 trace](http://127.0.0.1:6006/projects/UHJvamVjdDoy/traces/3c93e572c96921e8ac5e93cfc0fbb667)
+
+The live readback from Phoenix reproduced all 100 terminal scores and 1,372 spans. An in-memory copy of the successful SC-01 report with only 1,239 settled trades failed the private grading key. The measured archive and decision sheet contain the original 100 runs. [Final scores](../evaluation/matrix-scores.json) · [Evaluation evidence](../evaluation/matrix-evidence.json)
