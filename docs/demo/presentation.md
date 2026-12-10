@@ -1,6 +1,6 @@
 # Ten-minute demonstration and discussion
 
-The recorded walkthrough follows SC-01 from the alert to an approved receipt, plays the fault and crash replay, explains both missed targets, and closes with prepared questions. The table below is the agenda for a live session with audience questions. [Ten-minute recording](phase-6-walkthrough.mp4)
+The v1.0 recorded walkthrough follows SC-01 from the alert to an approved receipt, plays the fault and crash replay, explains the two original target misses, and closes with prepared questions. For a live session, use the rerun scores of 17/20 with healing and 2/20 without healing, all 61 writes approved and 100/100 complete terminal traces. [Ten-minute recording](phase-6-walkthrough.mp4)
 
 | Recording time | Chapter |
 |---|---|

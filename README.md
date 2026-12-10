@@ -219,21 +219,19 @@ The first command advances five batches of 20 live runs. The review command disp
 
 For an offline backup, stop intake and the worker before copying the database pair. Run `scripts/backup.sh APP_DB CHECKPOINT_DB NEW_ARCHIVE_DIR` and `scripts/restore.sh ARCHIVE_DIR NEW_STATE_DIR`. The restore verifies snapshot digests and SQLite integrity before publishing the restored directory. Point both database settings at that directory and run the worker. Verified memory is rebuilt from reports and seeds.
 
-## Phase 6 rerun
+## Phase 6 final evaluation
 
-All five batches reached operator review or a terminal state under the revised recovery policy. Phoenix returned complete span trees through that point for all 100 runs. The 61 new proposals await operator decisions. In batch C, two read-only cases resolved, three cases correctly escalated and 15 proposals await execution and grading. Final resolution and uplift require the terminal results. [Rerun decision sheet](docs/evaluation/rerun-operator-review.md)
+All 100 runs reached a terminal state. The operator approved the 61 exact proposals on the rerun decision sheet. Each produced one receipt. The independent grader accepted 81 outcomes, including 68 correct resolutions and 13 expected escalations. The remaining 19 runs escalated and failed grading. [Operator decision sheet](docs/evaluation/rerun-operator-review.md) · [Case evidence](docs/evaluation/matrix-evidence.json)
 
-## Phase 6 evaluation at v1.0
+| Metric | v1.0 baseline | Final rerun | Target |
+| --- | ---: | ---: | ---: |
+| Correct resolutions at 30% configured faults | 11/20 (55%) | **17/20 (85%)** | ≥17/20 |
+| Improvement over healing disabled | +45 percentage points | **+75 percentage points** | ≥30 points |
+| Writes with matching operator approval | 56/56 | **61/61** | 100% |
+| Runs with complete Phoenix traces | 94/100 | **100/100** | 100% |
 
-All 100 runs reached a terminal state. The operator approved all 56 proposals from the original decision sheet. Each approval matched one committed receipt by run and proposal digest. The grader accepted 72 outcomes, comprising 59 correct resolutions and 13 expected escalations. The remaining 28 runs escalated and failed grading. [Decision sheet at the review checkpoint](docs/evaluation/operator-review.md) · [Final case archive](docs/evaluation/matrix-evidence.json)
+Batch C resolved 15 cases through approved actions and two through ledger reconciliation. The other three escalations matched their private keys. Healing recovered the six cases missed in v1.0. The measured timeout fraction was 59/185 (31.9%) with healing enabled and 18/62 (29.0%) with healing disabled. Batch D correctly resolved 2/20. The clean prompt comparison yielded 17/20 for v2 and 15/20 for v1. All five crash tests passed. [Scenario scores](docs/evaluation/matrix-scores.json) · [Crash results](docs/evaluation/crash-suite.json)
 
-| Metric | Final measurement | Target | Result |
-| --- | ---: | ---: | --- |
-| Correct resolutions at 30% configured faults, healing on | 11/20 (55%) | ≥17/20 (85%) | Missed by 6 cases |
-| Improvement over healing off | 11/20 vs. 2/20, +45 percentage points | ≥30 points | Met |
-| Committed writes with matching operator approval | 56/56 (100%) | 100% | Met |
-| Runs with complete Phoenix traces | 94/100 (94%) | 100% | Missed by 6 traces |
+The rerun used fresh incident IDs and the same scenarios, model digests, private grading keys, seed, and fault schedule as v1.0. New runs allow six attempts per transient read. For ledger reconciliation, the worker includes the current independently verified counts and pins the runbook-specific v2 instruction. Phoenix export retains the original OTLP batch until acknowledged. Per-run evidence contains the observed spans and parent IDs.
 
-With healing on, 54 of 163 read attempts timed out (33.1%). With healing off, 18 of 62 timed out (29.0%). In the clean prompt comparison, v2 correctly resolved 16/20 and v1 resolved 14/20. V2 recovered SC-05 with an approved action and resolved SC-13 through ledger verification. All five crash tests finished with one durable job update apiece. [Scenario scores](docs/evaluation/matrix-scores.json) · [Crash evidence](docs/evaluation/crash-suite.json)
-
-The six-page report covers the experiment, observed failures and controls. Regenerate it with `uv run --script scripts/evaluation_report.py`. The ten-minute recording includes the investigation, approval, recovery replay, scores and prepared Q&A. [Final report](docs/evaluation/settlement-report.pdf) · [Recorded walkthrough](docs/demo/phase-6-walkthrough.mp4) · [Live demo guide](docs/demo/presentation.md) · [Phoenix trace](docs/demo/phoenix-trace.png)
+Recompute the scores offline with `uv run python -m evaluation.score_matrix --offline`. Regenerate the six-page report with `uv run --script scripts/evaluation_report.py`. The original release and its evidence remain available at Git tag `v1.0`. The ten-minute recording presents the v1.0 baseline. [Final rerun report](docs/evaluation/settlement-report.pdf) · [Recorded walkthrough](docs/demo/phase-6-walkthrough.mp4) · [Live demo guide](docs/demo/presentation.md)

@@ -3,7 +3,7 @@
     "stage": "investigating",
     "before": "investigating",
     "after": "resolved",
-    "run_id": "9ce3e998-1466-48f0-9891-5d67830de9f6",
+    "run_id": "25472f52-44c7-4136-9e3e-8d3f18101328",
     "worker_exit": -9,
     "job_updates": 1,
     "passed": true
@@ -12,7 +12,7 @@
     "stage": "awaiting_approval",
     "before": "awaiting_approval",
     "after": "resolved",
-    "run_id": "c0da3baf-e8b7-497e-b38a-6e854584fb6d",
+    "run_id": "22a80e6f-d981-485b-a859-16263cdf1731",
     "worker_exit": -9,
     "job_updates": 1,
     "passed": true
@@ -21,7 +21,7 @@
     "stage": "approved",
     "before": "executing",
     "after": "resolved",
-    "run_id": "3f6de812-8110-402f-894b-dbbb04a83069",
+    "run_id": "791b5693-625e-41e5-841d-ec019a4f531e",
     "worker_exit": -9,
     "job_updates": 1,
     "passed": true
@@ -29,13 +29,13 @@
   {
     "stage": "committed",
     "scenario_id": "SC-01",
-    "thread_id": "62c14f6e-b5b5-4563-a0fc-78bcba82e405",
-    "proposal_id": "sha256:c4cce6e6052f3217ce19582efd585d93bbff703822835d2291fa43b2cd36d31d",
+    "thread_id": "e1fc4d74-3a8b-4889-8cf2-0bf7f0245927",
+    "proposal_id": "sha256:7ee8154a45f5a6cae85155f39b1a3ca7b3877e2e168763a23e62a819f0b7ba88",
     "worker_exit": -9,
     "signal": "SIGKILL",
     "approval": "test fixture",
     "after_kill": {
-      "checkpoint_id": "1f1f3e4c-cc9c-6a1e-8004-3acadd9497c6",
+      "checkpoint_id": "1f1f4593-103b-6f84-8004-6f616dc455b5",
       "next_nodes": [
         "execute"
       ],
@@ -48,7 +48,7 @@
       "total": 1240
     },
     "after_restart": {
-      "checkpoint_id": "1f1f3e4c-f3fa-6a98-8006-19b0b0beb2ab",
+      "checkpoint_id": "1f1f4593-1b81-6056-8006-4ec27364fad1",
       "next_nodes": [],
       "status": "resolved",
       "approvals": 1,
@@ -64,7 +64,7 @@
     "stage": "before_report",
     "before": "verifying",
     "after": "resolved",
-    "run_id": "de9e6882-67b2-404a-b85c-e4f180d317ef",
+    "run_id": "3519c771-cf06-4798-a590-4e2858d6f361",
     "worker_exit": -9,
     "job_updates": 1,
     "passed": true

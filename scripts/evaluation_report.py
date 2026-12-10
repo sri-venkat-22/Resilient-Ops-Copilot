@@ -135,7 +135,7 @@ y = table(
 y = para(
     y,
     "Reproducibility",
-    "Each combination uses seed 42 and an isolated application database, checkpoint database and vector index. The manifest identifies the models by digest and fixes the scenario, runbook, prompt, seed-memory and grader sources by content hash.",
+    "Each combination uses seed 42 and isolated stores. The rerun retained the v1.0 models, fixtures, grading keys and fault schedule. Healing allows six attempts per read. Ledger reconciliation gives the model the live count comparison. Each run pins the prompt and retry policy.",
 )
 y = para(
     y,
@@ -187,7 +187,7 @@ c_escalations = [r for r in rows if r["batch"] == "C" and r["status"] == "escala
 para(
     y,
     "Escalations under faults",
-    f"Batch C escalated {len(c_escalations)} cases. Of those, {sum(r['passed'] for r in c_escalations)} matched the private key. The scenario scores identify each escalation and its grading result. The case archive records the final explanation and the outcome of every investigative read attempt.",
+    f"Batch C escalated {len(c_escalations)} cases ({', '.join(r['case'] for r in c_escalations)}). Of those, {sum(r['passed'] for r in c_escalations)} matched the private key. The scenario scores identify the grading result and the case archive preserves the final explanation and each read attempt.",
 )
 end()
 y = title("Observability and restart", "What the trace and crash tests show")
@@ -196,7 +196,7 @@ pdf.drawImage(im, 48, 395, width=516, height=245, preserveAspectRatio=True)
 y = para(
     368,
     "Trace coverage",
-    f"Phoenix returned the expected workflow, model, retrieval and tool spans for {x['complete_traces']}/{len(rows)} terminal cases. The target is 100%. Each case record includes the collector trace ID and its exported spans. Each scenario score lists any missing spans.",
+    f"Phoenix returned the expected workflow, model, retrieval and tool spans for {x['complete_traces']}/{len(rows)} terminal cases. The exporter retains each original OTLP batch on disk until Phoenix acknowledges it. Each case record includes the collector trace ID and spans. The dashboard image shows the v1.0 baseline.",
 )
 y = para(
     y,
