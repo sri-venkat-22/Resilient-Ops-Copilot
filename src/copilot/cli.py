@@ -6,8 +6,8 @@ import getpass
 import json
 import os
 import pwd
+import signal
 import sqlite3
-import time
 from pathlib import Path
 from uuid import uuid4
 
@@ -98,7 +98,14 @@ def main() -> None:
     show.add_argument(
         "--snapshot", action="store_true", help="export only the grader input"
     )
+    commands.add_parser(
+        "monitor",
+        help="inspect the queue, worker, approvals and Phoenix trace coverage",
+    )
     args = parser.parse_args()
+    from .tracing import configure_logs
+
+    configure_logs()
 
     if args.command == "catalog":
         for scenario_id in scenario_ids():
@@ -128,9 +135,16 @@ def main() -> None:
                 create_app(args.db),
                 host=os.getenv("WEB_HOST", "127.0.0.1"),
                 port=args.port,
+                access_log=False,
+                proxy_headers=False,
             )
             return
         with open_db(args.db) as db:
+            if args.command == "monitor":
+                from .monitor import snapshot
+
+                print(json.dumps(snapshot(db, args.db), indent=2))
+                return
             if args.command == "migrate":
                 print(
                     "Application schema",
@@ -147,9 +161,20 @@ def main() -> None:
             if args.command == "worker" and args.serve:
                 with args.db.with_suffix(".worker.lock").open("a") as lock:
                     fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                    while True:
-                        work(db)
-                        time.sleep(1)
+                    from .web.worker import Worker
+
+                    worker_service = Worker(args.db)
+                    signal.signal(
+                        signal.SIGTERM, lambda *_: worker_service.stopping.set()
+                    )
+                    signal.signal(
+                        signal.SIGINT, lambda *_: worker_service.stopping.set()
+                    )
+                    worker_service.initialize()
+                    while not worker_service.stopping.is_set():
+                        worker_service.drain()
+                        worker_service.stopping.wait(1)
+                    return
             if args.command == "create-user":
                 from .web.auth import create_user
 

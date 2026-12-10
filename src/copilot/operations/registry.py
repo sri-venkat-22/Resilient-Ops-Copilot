@@ -1,7 +1,7 @@
 """Schemas for the local worker's observation and settlement tools."""
 
 from dataclasses import dataclass
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import Field, RootModel
 
@@ -48,7 +48,13 @@ TOOLS = {
     tool.name: tool
     for tool in (
         Tool("get_job_status", "read", JobInput, Job, 5),
-        Tool("read_logs", "read", JobInput, RootModel[list[LogEntry]], 5),
+        Tool(
+            "read_logs",
+            "read",
+            JobInput,
+            RootModel[Annotated[list[LogEntry], Field(max_length=100)]],
+            5,
+        ),
         Tool("check_file", "read", FileInput, FileObservation, 5),
         Tool("read_runbook", "read", RunbookInput, Runbook, 5),
         Tool("read_control", "read", JobInput, RootModel[Control | None], 5),

@@ -19,7 +19,7 @@ from ..operations.diagnosis import Preconditions
 from ..operations.fixtures import Record, load_scenario, scenario_ids
 from ..operations.retries import FaultPolicy
 from ..prompt import PromptVersion
-from ..workflow import checkpoint_path, enqueue
+from ..workflow import QueueFull, checkpoint_path, enqueue
 from . import auth
 from .worker import Worker
 
@@ -101,7 +101,12 @@ def api_router(path: Path, worker: Worker) -> APIRouter:
         origin = request.headers.get("origin")
         if origin is not None and origin != str(request.base_url).rstrip("/"):
             raise HTTPException(403, "Cross-origin sign-in.")
-        token = auth.sign_in(db, body.username, body.password)
+        token = auth.sign_in(
+            db,
+            body.username,
+            body.password,
+            request.client.host if request.client else "local",
+        )
         if not token:
             raise HTTPException(401, "Invalid credentials.")
         auth.set_cookie(request, response, token)
@@ -171,6 +176,8 @@ def api_router(path: Path, worker: Worker) -> APIRouter:
                 creator_id=user["id"],
                 request_key=idempotency_key,
             )
+        except QueueFull as exc:
+            raise HTTPException(429, str(exc)) from exc
         except ValueError as exc:
             raise HTTPException(409, str(exc)) from exc
         worker.wake.set()

@@ -79,7 +79,12 @@ def create_app(db_path: Path) -> FastAPI:
         if request.headers.get("origin") != str(request.base_url).rstrip("/"):
             raise HTTPException(403, "Open the sign-in form on this server.")
         with open_db(db_path) as db:
-            token = sign_in(db, username, password)
+            token = sign_in(
+                db,
+                username,
+                password,
+                request.client.host if request.client else "local",
+            )
         if token is None:
             return render(
                 request, "login.html", 401, message="Check your username and password."

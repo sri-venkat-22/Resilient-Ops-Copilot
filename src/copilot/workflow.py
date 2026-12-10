@@ -247,6 +247,15 @@ def checkpoint_path(db: sqlite3.Connection) -> Path:
     return path
 
 
+def reconcile_requests(db: sqlite3.Connection) -> None:
+    with db:
+        # Older versions could mark a queued thread finished before proposing.
+        db.execute("""UPDATE workflow_requests SET finished=0 WHERE finished=1 AND run_id IN
+                      (SELECT id FROM runs WHERE status IN ('queued','investigating','awaiting_approval','executing','verifying'))""")
+        db.execute("""INSERT OR IGNORE INTO workflow_requests(run_id)
+                      SELECT id FROM runs WHERE status IN ('awaiting_approval','executing','verifying')""")
+
+
 def work(db: sqlite3.Connection, run_id: str | None = None) -> list[str]:
     """Resume an existing thread or drain all unfinished requests up to human review."""
     path = checkpoint_path(db)
@@ -254,12 +263,7 @@ def work(db: sqlite3.Connection, run_id: str | None = None) -> list[str]:
     # Only one invocation may advance a thread at a time. SIGKILL releases flock.
     with path.with_suffix(path.suffix + ".lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        with db:
-            # Older versions could mark a queued thread finished before proposing.
-            db.execute("""UPDATE workflow_requests SET finished=0 WHERE finished=1 AND run_id IN
-                          (SELECT id FROM runs WHERE status IN ('queued','investigating','awaiting_approval','executing','verifying'))""")
-            db.execute("""INSERT OR IGNORE INTO workflow_requests(run_id)
-                          SELECT id FROM runs WHERE status IN ('awaiting_approval','executing','verifying')""")
+        reconcile_requests(db)
         if run_id is None:
             rows = db.execute(
                 """SELECT q.run_id FROM workflow_requests q LEFT JOIN runs ON runs.id=q.run_id
@@ -315,6 +319,10 @@ def work(db: sqlite3.Connection, run_id: str | None = None) -> list[str]:
         return ids
 
 
+class QueueFull(ValueError):
+    """The single-worker service has reached its active incident limit."""
+
+
 def enqueue(
     db: sqlite3.Connection,
     scenario: Scenario,
@@ -324,6 +332,7 @@ def enqueue(
     policy: FaultPolicy | None = None,
     creator_id: str | None = None,
     request_key: str | None = None,
+    queue_limit: int = 20,
 ) -> str:
     prompt = load_prompt(prompt_version, scenario.runbook_id)
     policy = policy or FaultPolicy()
@@ -349,6 +358,11 @@ def enqueue(
             if previous["request_hash"] != request_hash:
                 raise ValueError("Idempotency key already used with different inputs.")
             return str(previous["id"])
+        active = db.execute(
+            "SELECT count(*) FROM runs WHERE status NOT IN ('resolved','escalated','rejected')"
+        ).fetchone()[0]
+        if active >= queue_limit:
+            raise QueueFull("Incident queue is full.")
         db.execute(
             "INSERT INTO workflow_requests(run_id,scenario_json) VALUES (?,?)",
             (run_id, scenario.model_dump_json()),

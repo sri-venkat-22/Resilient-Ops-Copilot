@@ -454,6 +454,20 @@ def _finish(db: sqlite3.Connection, run_id: str, status: str, summary: str) -> N
     _save_report(db, run_id, status, summary)
 
 
+def expire_investigation(db: sqlite3.Connection, rid: str) -> None:
+    with db:
+        db.execute("BEGIN IMMEDIATE")
+        row = get_run(db, rid)
+        if row["status"] in ("queued", "investigating"):
+            _finish(
+                db,
+                rid,
+                "escalated",
+                "Worker deadline exceeded during investigation. Review the last tool or model attempt before retrying.",
+            )
+            db.execute("UPDATE workflow_requests SET finished=1 WHERE run_id=?", (rid,))
+
+
 def execute_approved(
     db: sqlite3.Connection, run_id: str, proposal_id: str
 ) -> dict[str, object] | None:

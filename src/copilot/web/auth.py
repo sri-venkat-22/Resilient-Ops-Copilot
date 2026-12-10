@@ -8,7 +8,7 @@ from uuid import uuid4
 
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
-from fastapi import Request, Response
+from fastapi import HTTPException, Request, Response
 
 hasher = PasswordHasher()
 SESSION_SECONDS = 8 * 3600
@@ -32,7 +32,27 @@ def create_user(
         )
 
 
-def sign_in(db: sqlite3.Connection, username: str, password: str) -> str | None:
+def sign_in(
+    db: sqlite3.Connection, username: str, password: str, source: str = "local"
+) -> str | None:
+    # Reserve before password verification so concurrent requests share the limit.
+    now = int(time.time())
+    source_hash = digest(source)
+    with db:
+        db.execute("BEGIN IMMEDIATE")
+        db.execute("DELETE FROM login_limits WHERE started <= ?", (now - 60,))
+        count = db.execute(
+            "SELECT attempts FROM login_limits WHERE source_hash=?", (source_hash,)
+        ).fetchone()
+        if count and count[0] >= 10:
+            raise HTTPException(
+                429, "Too many sign-in attempts. Retry after one minute."
+            )
+        db.execute(
+            """INSERT INTO login_limits VALUES (?, ?, 1)
+                      ON CONFLICT(source_hash) DO UPDATE SET attempts=attempts+1""",
+            (source_hash, now),
+        )
     row = db.execute(
         "SELECT id,password_hash FROM users WHERE username=? AND active=1", (username,)
     ).fetchone()

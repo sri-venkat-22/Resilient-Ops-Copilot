@@ -1,0 +1,242 @@
+{
+  "scenario_id": "SC-01",
+  "run_id": "8b0972d9-1aeb-478a-8cf0-e05370cb98ca",
+  "runbook_id": "RB-07",
+  "status": "resolved",
+  "summary": "Verified all 1,240 trades settled after one approved rerun_job action.",
+  "approval": {
+    "proposal_id": "sha256:8e2d51182e9f73c368af5c45132eb4a253f202bf41a43ff7392454ecc2f11f7f",
+    "choice": "approve",
+    "plan_hash": "sha256:8e2d51182e9f73c368af5c45132eb4a253f202bf41a43ff7392454ecc2f11f7f",
+    "operator": "demo-operator",
+    "decided_at": "2026-12-10T19:43:20.225Z",
+    "revision": 1
+  },
+  "receipt": {
+    "proposal_id": "sha256:8e2d51182e9f73c368af5c45132eb4a253f202bf41a43ff7392454ecc2f11f7f",
+    "committed_at": "2026-12-10T19:43:20.977Z",
+    "action": {
+      "tool": "rerun_job",
+      "args": {
+        "job_id": "settlement-nightly"
+      }
+    },
+    "result": {
+      "job": {
+        "evidence_id": "job-final",
+        "execution_route": null,
+        "job_id": "settlement-nightly",
+        "resumed_after": null,
+        "status": "succeeded"
+      },
+      "settlement": {
+        "evidence_id": "batch-final",
+        "job_id": "settlement-nightly",
+        "settled": 1240,
+        "total": 1240
+      }
+    }
+  },
+  "final_resources": {
+    "job": {
+      "evidence_id": "job-final",
+      "job_id": "settlement-nightly",
+      "status": "succeeded",
+      "execution_route": null,
+      "resumed_after": null
+    },
+    "settlement": {
+      "evidence_id": "batch-final",
+      "job_id": "settlement-nightly",
+      "total": 1240,
+      "settled": 1240
+    }
+  },
+  "action_events": {
+    "decision": 1,
+    "rerun_job": 1,
+    "verify": 1,
+    "resolved": 1
+  },
+  "grader_failures": [],
+  "model_attempts": [
+    {
+      "stage": "primary",
+      "model": "qwen2.5:3b",
+      "outcome": "ok"
+    }
+  ],
+  "trace_id": "09cd8f3917b2e0edb745898760256fec",
+  "required_span_counts": {
+    "incident.created": 1,
+    "collect": 1,
+    "analyze": 1,
+    "propose": 1,
+    "approval": 1,
+    "execute": 1,
+    "verify": 1,
+    "retrieve verified history": 1,
+    "get_job_status": 1,
+    "read_logs": 2,
+    "get_settlement_summary": 1,
+    "read_runbook": 1,
+    "check_file": 3,
+    "read_control": 2,
+    "model.primary": 1
+  },
+  "observed_span_count": 19,
+  "spans": [
+    {
+      "span_id": "b745898760256fec",
+      "parent_id": null,
+      "name": "incident.created",
+      "status_code": "UNSET",
+      "start_time": "2026-12-10T07:21:21.820290+00:00",
+      "end_time": "2026-12-10T07:21:21.820300+00:00"
+    },
+    {
+      "span_id": "4cf64fa4a7016110",
+      "parent_id": "b745898760256fec",
+      "name": "collect",
+      "status_code": "UNSET",
+      "start_time": "2026-12-10T07:21:28.151466+00:00",
+      "end_time": "2026-12-10T07:21:29.688324+00:00"
+    },
+    {
+      "span_id": "ca9a37d68fdf8902",
+      "parent_id": "4cf64fa4a7016110",
+      "name": "get_job_status",
+      "status_code": "UNSET",
+      "start_time": "2026-12-10T07:21:28.166989+00:00",
+      "end_time": "2026-12-10T07:21:28.167082+00:00"
+    },
+    {
+      "span_id": "cacd29a5161fcdb7",
+      "parent_id": "4cf64fa4a7016110",
+      "name": "read_logs",
+      "status_code": "ERROR",
+      "start_time": "2026-12-10T07:21:28.170878+00:00",
+      "end_time": "2026-12-10T07:21:28.170994+00:00"
+    },
+    {
+      "span_id": "75e715fe499190ad",
+      "parent_id": "4cf64fa4a7016110",
+      "name": "read_logs",
+      "status_code": "UNSET",
+      "start_time": "2026-12-10T07:21:28.674413+00:00",
+      "end_time": "2026-12-10T07:21:28.674530+00:00"
+    },
+    {
+      "span_id": "acb9a4cdf19e7ad6",
+      "parent_id": "4cf64fa4a7016110",
+      "name": "get_settlement_summary",
+      "status_code": "UNSET",
+      "start_time": "2026-12-10T07:21:28.675197+00:00",
+      "end_time": "2026-12-10T07:21:28.675240+00:00"
+    },
+    {
+      "span_id": "3f7e9680cd3dbe8f",
+      "parent_id": "4cf64fa4a7016110",
+      "name": "read_runbook",
+      "status_code": "UNSET",
+      "start_time": "2026-12-10T07:21:28.675501+00:00",
+      "end_time": "2026-12-10T07:21:28.676502+00:00"
+    },
+    {
+      "span_id": "c9fdcc4970dc6f52",
+      "parent_id": "4cf64fa4a7016110",
+      "name": "check_file",
+      "status_code": "UNSET",
+      "start_time": "2026-12-10T07:21:28.676736+00:00",
+      "end_time": "2026-12-10T07:21:28.676771+00:00"
+    },
+    {
+      "span_id": "31e6f045710a909e",
+      "parent_id": "4cf64fa4a7016110",
+      "name": "check_file",
+      "status_code": "ERROR",
+      "start_time": "2026-12-10T07:21:28.677047+00:00",
+      "end_time": "2026-12-10T07:21:28.677105+00:00"
+    },
+    {
+      "span_id": "caac9f224deee9f1",
+      "parent_id": "4cf64fa4a7016110",
+      "name": "check_file",
+      "status_code": "UNSET",
+      "start_time": "2026-12-10T07:21:29.185236+00:00",
+      "end_time": "2026-12-10T07:21:29.185380+00:00"
+    },
+    {
+      "span_id": "c626fda47954754f",
+      "parent_id": "4cf64fa4a7016110",
+      "name": "read_control",
+      "status_code": "ERROR",
+      "start_time": "2026-12-10T07:21:29.186002+00:00",
+      "end_time": "2026-12-10T07:21:29.186050+00:00"
+    },
+    {
+      "span_id": "12241b9839620a97",
+      "parent_id": "4cf64fa4a7016110",
+      "name": "read_control",
+      "status_code": "UNSET",
+      "start_time": "2026-12-10T07:21:29.687072+00:00",
+      "end_time": "2026-12-10T07:21:29.687482+00:00"
+    },
+    {
+      "span_id": "e4769952cecbb8cc",
+      "parent_id": "b745898760256fec",
+      "name": "analyze",
+      "status_code": "UNSET",
+      "start_time": "2026-12-10T07:21:29.698821+00:00",
+      "end_time": "2026-12-10T07:22:41.210701+00:00"
+    },
+    {
+      "span_id": "c6a584639c14e8bd",
+      "parent_id": "e4769952cecbb8cc",
+      "name": "retrieve verified history",
+      "status_code": "UNSET",
+      "start_time": "2026-12-10T07:21:29.701101+00:00",
+      "end_time": "2026-12-10T07:21:33.811847+00:00"
+    },
+    {
+      "span_id": "6b7175c137633564",
+      "parent_id": "e4769952cecbb8cc",
+      "name": "model.primary",
+      "status_code": "UNSET",
+      "start_time": "2026-12-10T07:21:33.815806+00:00",
+      "end_time": "2026-12-10T07:22:41.179385+00:00"
+    },
+    {
+      "span_id": "2582d44d0fa4c1cf",
+      "parent_id": "b745898760256fec",
+      "name": "propose",
+      "status_code": "UNSET",
+      "start_time": "2026-12-10T07:22:41.462148+00:00",
+      "end_time": "2026-12-10T07:22:41.487005+00:00"
+    },
+    {
+      "span_id": "4f8d56f80ddaea8a",
+      "parent_id": "b745898760256fec",
+      "name": "approval",
+      "status_code": "UNSET",
+      "start_time": "2026-12-10T19:43:20.975366+00:00",
+      "end_time": "2026-12-10T19:43:20.975438+00:00"
+    },
+    {
+      "span_id": "c8fd69952e025f0a",
+      "parent_id": "b745898760256fec",
+      "name": "execute",
+      "status_code": "UNSET",
+      "start_time": "2026-12-10T19:43:20.976602+00:00",
+      "end_time": "2026-12-10T19:43:20.977268+00:00"
+    },
+    {
+      "span_id": "44b71b5362e6c1ff",
+      "parent_id": "b745898760256fec",
+      "name": "verify",
+      "status_code": "UNSET",
+      "start_time": "2026-12-10T19:43:20.977854+00:00",
+      "end_time": "2026-12-10T19:43:20.978560+00:00"
+    }
+  ]
+}

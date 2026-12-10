@@ -1,7 +1,10 @@
 """Local OTLP spans linked by the durable run ID across worker restarts."""
 
 import hashlib
+import json
+import logging
 import os
+import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
@@ -93,7 +96,7 @@ def provider(endpoint: str) -> TracerProvider:
 
 
 @contextmanager
-def span(
+def _export_span(
     name: str, kind: str, run_id: str | None = None, **attributes: str | int
 ) -> Iterator[None]:
     endpoint = os.environ.get("OTEL_EXPORTER_OTLP_ENDPOINT")
@@ -115,10 +118,64 @@ def span(
         provider(endpoint)
         .get_tracer("copilot")
         .start_as_current_span(
-            name, context=context, attributes=attributes, record_exception=False
+            name,
+            context=context,
+            attributes=attributes,
+            record_exception=False,
+            set_status_on_exception=False,
         )
-    ):
-        yield
+    ) as current:
+        try:
+            yield
+        except BaseException as exc:
+            current.set_status(trace.Status(trace.StatusCode.ERROR, type(exc).__name__))
+            raise
+
+
+_run: ContextVar[str] = ContextVar("log_run", default="")
+_node: ContextVar[str] = ContextVar("log_node", default="")
+_log = logging.getLogger("copilot.steps")
+
+
+def configure_logs() -> None:
+    if not _log.handlers:
+        _log.addHandler(logging.StreamHandler())
+    _log.setLevel(logging.INFO)
+    _log.propagate = False
+
+
+@contextmanager
+def span(
+    name: str, kind: str, run_id: str | None = None, **attributes: str | int
+) -> Iterator[None]:
+    rid = run_id or _run.get()
+    run_token = _run.set(rid)
+    node_token = _node.set(name if kind == "CHAIN" else _node.get())
+    started = time.monotonic()
+    error = None
+    try:
+        with _export_span(name, kind, run_id, **attributes):
+            yield
+    except BaseException as exc:
+        error = type(exc).__name__
+        raise
+    finally:
+        _log.info(
+            json.dumps(
+                {
+                    "run_id": rid,
+                    "trace_id": trace_id(rid) if rid else None,
+                    "node": _node.get(),
+                    "operation": name,
+                    "tool": name if kind == "TOOL" else None,
+                    "duration_ms": round((time.monotonic() - started) * 1000, 2),
+                    "attempt": attributes.get("attempt"),
+                    "error_class": error,
+                }
+            )
+        )
+        _run.reset(run_token)
+        _node.reset(node_token)
 
 
 def node(fn: Callable[P, T]) -> Callable[P, T]:

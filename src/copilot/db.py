@@ -10,16 +10,16 @@ from pathlib import Path
 from uuid import uuid4
 
 
-def schema_text() -> str:
-    bundled = files("copilot").joinpath("migrations", "001_initial.sql")
+def schema_text(name: str = "001_initial.sql") -> str:
+    bundled = files("copilot").joinpath("migrations", name)
     if bundled.is_file():
         return bundled.read_text(encoding="utf-8")
-    return (
-        Path(__file__).resolve().parents[2] / "migrations/001_initial.sql"
-    ).read_text(encoding="utf-8")
+    return (Path(__file__).resolve().parents[2] / "migrations" / name).read_text(
+        encoding="utf-8"
+    )
 
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 
 @contextmanager
@@ -37,6 +37,9 @@ def open_db(path: Path) -> Iterator[sqlite3.Connection]:
                 if version == 0:
                     db.execute("PRAGMA defer_foreign_keys=ON")
                     _migrate(db)
+                    version = 1
+                if version == 1:
+                    db.execute(schema_text("002_login_limits.sql"))
                     db.execute(f"PRAGMA user_version={SCHEMA_VERSION}")
                 elif version != SCHEMA_VERSION:
                     raise ValueError(

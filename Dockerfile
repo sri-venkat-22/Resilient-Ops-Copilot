@@ -2,6 +2,7 @@ FROM python:3.11-slim
 COPY --from=ghcr.io/astral-sh/uv:0.11.8 /uv /usr/local/bin/uv
 WORKDIR /app
 COPY pyproject.toml uv.lock README.md ./
+RUN UV_NO_CACHE=1 uv sync --frozen --no-dev --no-install-project
 COPY src src
 COPY migrations migrations
 COPY data data

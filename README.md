@@ -235,3 +235,7 @@ Batch C resolved 15 cases through approved actions and two through ledger reconc
 The rerun used fresh incident IDs and the same scenarios, model digests, private grading keys, seed, and fault schedule as v1.0. New runs allow six attempts per transient read. For ledger reconciliation, the worker includes the current independently verified counts and pins the runbook-specific v2 instruction. Phoenix export retains the original OTLP batch until acknowledged. Per-run evidence contains the observed spans and parent IDs.
 
 Recompute the scores offline with `uv run python -m evaluation.score_matrix --offline`. Regenerate the six-page report with `uv run --script scripts/evaluation_report.py`. The original release and its evidence remain available at Git tag `v1.0`. The ten-minute recording presents the final rerun. The live Q&A replay shows the persisted state before and after a worker restart. [Final rerun report](docs/evaluation/settlement-report.pdf) · [Recorded walkthrough](docs/demo/phase-6-walkthrough.mp4) · [Live demo guide](docs/demo/presentation.md)
+
+## Submission release
+
+The final submission is tagged `v1.1`. Its SC-01 release check resumed the original approval checkpoint and recorded one operator-approved rerun of `settlement-nightly`. The committed receipt and final resource records agree on 1,240 of 1,240 trades settled. The Phoenix trace contains all 19 expected spans through verification. [Approval, receipt and trace evidence](docs/release/sc-01.json)
