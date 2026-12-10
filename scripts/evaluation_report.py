@@ -228,7 +228,7 @@ y = para(
 para(
     y,
     "Delivery evidence",
-    "The evaluation directory contains the frozen manifest, case archive, offline scores, five crash results and fault-demo records. The ten-minute walkthrough and Phoenix screenshots in the demo directory document the original v1.0 evaluation.",
+    "The evaluation directory contains the frozen manifest, case archive, offline scores, five crash results and fault-demo records. The demo directory contains the ten-minute final walkthrough, the live Q&A crash record and dashboard captures from v1.0.",
 )
 end()
 pdf.save()

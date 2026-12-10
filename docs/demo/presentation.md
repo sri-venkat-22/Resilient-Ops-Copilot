@@ -1,6 +1,6 @@
 # Ten-minute demonstration and discussion
 
-The v1.0 recorded walkthrough follows SC-01 from the alert to an approved receipt, plays the fault and crash replay, explains the two original target misses, and closes with prepared questions. For a live session, use the rerun scores of 17/20 with healing and 2/20 without healing, all 61 writes approved and 100/100 complete terminal traces. [Ten-minute recording](phase-6-walkthrough.mp4)
+The ten-minute recording follows SC-01 from alert to receipt and shows the final rerun. Healing recovered 17/20 cases under faults, versus 2/20 with healing disabled. All 61 writes had matching approvals and all 100 terminal traces were complete. The fault-demo clip at 4:00 uses the three-attempt v1.0 policy. [Ten-minute recording](phase-6-walkthrough.mp4)
 
 | Recording time | Chapter |
 |---|---|
@@ -10,7 +10,7 @@ The v1.0 recorded walkthrough follows SC-01 from the alert to an approved receip
 | 3:00 | Five batches and paired comparisons |
 | 4:00 | Fault and crash replay |
 | 5:00 | Final resolution and grading results |
-| 6:00 | Failed recoveries and missing spans |
+| 6:00 | Six additional recoveries and complete trace coverage |
 | 7:00 | Decision rights and restore evidence |
 | 8:00 | Prepared Q&A on replay and stale proposals |
 | 9:00 | Prepared Q&A on grading and offline recomputation |
@@ -34,3 +34,7 @@ The v1.0 recorded walkthrough follows SC-01 from the alert to an approved receip
 **Does a 30% setting guarantee exactly three failures in ten attempts?** Each logical tool attempt gets a reproducible sample. The measured fraction varies with the case, seed and retry budget.
 
 **Can memory authorize a write?** The model sees verified summaries and current observations. The executor reads the current decision, plan digest and live prerequisites from SQLite.
+
+## Live Q&A replay
+
+**What happened after a worker crash?** In a fresh SC-01 demonstration, the harness killed the worker after it committed the approved job update and before the graph saved its execution checkpoint. A new worker saw the receipt, verified all 1,240 settled trades and closed the run. A database trigger counted exactly one job update across both processes. The successful replay used a 120-second subprocess timeout after the first attempt reached the 30-second limit. [Observed before-and-after state](live-crash-replay.json)
