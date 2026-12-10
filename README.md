@@ -136,9 +136,9 @@ Creation keys belong to the signed-in operator. Repeating a request returns its 
 
 Choose a diagnosis prompt with `--prompt-version v1` (the default) or `v2`. Each request saves the selected YAML instructions and fault policy in SQLite so a resumed worker uses the same settings. The report includes the prompt version and SHA-256 of its system text.
 
-`--fault-rate` sets the timeout probability for each investigation read attempt. It defaults to zero. The seed, scenario ID, tool name, logical call number and attempt number determine the fault schedule. Injected timeouts happen before the tool reads the fixture, so a retry cannot advance simulated file arrival. A transient read gets up to three attempts, with waits of 0.5 and 1 second. Use `--no-healing` for a single attempt. The incident timeline records each attempt and successful observation.
+`--fault-rate` sets the timeout probability for each investigation read attempt. It defaults to zero. The seed, scenario ID, tool name, logical call number and attempt number determine the fault schedule. Injected timeouts happen before the tool reads the fixture, so a retry cannot advance simulated file arrival. New runs allow up to six attempts per transient read, with waits of 0.5, 1, 2, 2 and 2 seconds. The run stores the limit. Use `--read-attempts 3` to reproduce the original three-attempt policy. Use `--no-healing` for a single attempt. The incident timeline records each attempt and successful observation.
 
-With the local Ollama models installed as described above, replay both selected seeds in disposable databases. The demo records a fixture approval for the recovered proposal.
+With the local Ollama models installed as described above, replay both selected seeds with the original three-attempt policy in disposable databases. The demo records a fixture approval for the recovered proposal.
 
 ```sh
 uv run python -m evaluation.tool_faults
@@ -201,13 +201,13 @@ PHOENIX_HOST=127.0.0.1 PHOENIX_TELEMETRY_ENABLED=false PHOENIX_ALLOW_EXTERNAL_RE
   PHOENIX_WORKING_DIR="$PWD/traces/phoenix" uvx --python 3.11 --from arize-phoenix==22.2.0 phoenix serve
 ```
 
-Export the settings from `.env.example` using `set -a; . ./.env.example; set +a`. Open the settlement-copilot project at [local Phoenix](http://127.0.0.1:6006). Each run has a creation span and graph-node spans. Tool attempts, retrieval and model calls appear beneath their nodes. Worker processes derive the same trace identity after an approval or restart.
+Export the settings from `.env.example` using `set -a; . ./.env.example; set +a`. Open the settlement-copilot project at [local Phoenix](http://127.0.0.1:6006). Each run has a creation span and graph-node spans. Tool attempts, retrieval and model calls appear beneath their nodes. Worker processes derive the same trace identity after an approval or restart. The exporter keeps each serialized OTLP batch on disk until Phoenix acknowledges it. Pending batches are shared by processes using the same endpoint and spool directory. Set `OTEL_SPOOL_PATH` to override the default `otlp-pending` directory beside the configured application database. The matrix flushes delivery at each case boundary.
 
 ```sh
-uv run copilot evaluate --output var/matrix
-uv run copilot evaluate --output var/matrix --review
+uv run copilot evaluate --output var/phase6-rerun
+uv run copilot evaluate --output var/phase6-rerun --review
 uv run python -m evaluation.crash_suite > docs/evaluation/crash-suite.json
-uv run python -m evaluation.score_matrix
+uv run python -m evaluation.score_matrix --matrix var/phase6-rerun
 uv run python -m evaluation.score_matrix --offline
 ```
 
@@ -219,7 +219,7 @@ The first command advances five batches of 20 live runs. The review command disp
 
 For an offline backup, stop intake and the worker before copying the database pair. Run `scripts/backup.sh APP_DB CHECKPOINT_DB NEW_ARCHIVE_DIR` and `scripts/restore.sh ARCHIVE_DIR NEW_STATE_DIR`. The restore verifies snapshot digests and SQLite integrity before publishing the restored directory. Point both database settings at that directory and run the worker. Verified memory is rebuilt from reports and seeds.
 
-## Phase 6 final evaluation
+## Phase 6 evaluation at v1.0
 
 All 100 runs reached a terminal state. The operator approved all 56 proposals from the original decision sheet. Each approval matched one committed receipt by run and proposal digest. The grader accepted 72 outcomes, comprising 59 correct resolutions and 13 expected escalations. The remaining 28 runs escalated and failed grading. [Decision sheet at the review checkpoint](docs/evaluation/operator-review.md) · [Final case archive](docs/evaluation/matrix-evidence.json)
 

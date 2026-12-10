@@ -54,7 +54,9 @@ def test_seed_replays_without_advancing_file_on_timeout(
     ] == ["timeout", "ok"]
 
 
-@pytest.mark.parametrize(("healing", "delays"), [(True, [0.5, 1.0]), (False, [])])
+@pytest.mark.parametrize(
+    ("healing", "delays"), [(True, [0.5, 1.0, 2.0, 2.0, 2.0]), (False, [])]
+)
 def test_exhaustion_before_first_observation(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, healing: bool, delays: list[float]
 ) -> None:
@@ -88,3 +90,20 @@ def test_contract_error_is_not_retried() -> None:
     with pytest.raises(ValueError, match="unknown"):
         session.read(invalid, "unknown")
     assert session.events == []
+
+
+def test_replay_uses_original_read_budget(monkeypatch: pytest.MonkeyPatch) -> None:
+    from copilot.operations.retries import ReadExhausted
+
+    monkeypatch.setattr("copilot.operations.retries.time.sleep", lambda _: None)
+    original = FaultPolicy.from_saved(
+        '{"seed": 42, "fault_rate": 0.3, "healing": true}'
+    )
+    case = load_scenario("SC-03")
+    with pytest.raises(ReadExhausted, match="3-attempt"):
+        investigate(case, ReadSession(case.scenario_id, original))
+    current = FaultPolicy(seed=original.seed, fault_rate=original.fault_rate)
+    reads = ReadSession(case.scenario_id, current)
+    result = investigate(case, reads)
+    assert result.settlement == case.settlement
+    assert FaultPolicy.from_saved(current.model_dump_json()) == current

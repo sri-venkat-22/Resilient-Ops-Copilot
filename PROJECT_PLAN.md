@@ -158,7 +158,7 @@ FinTech/
 
 **First six tools:** get_job_status, read_logs, check_file, read_runbook, rerun_job and get_settlement_summary. Each scenario supplies only synthetic resources, evidence and deterministic environmental changes such as a file arriving on the second check. Add further tool types when a runbook needs them.
 
-**Recovery defaults:** Three attempts for transient reads, with 0.5 s and 1 s back-off. One schema repair for malformed output, then one fallback model attempt. Open the model circuit after three consecutive transient failures and allow a probe after 30 s. Bound total waiting time and escalate with evidence. Configure one retry owner per call to avoid multiplying library retries. With healing off, disable retries, repair, fallback and circuit recovery while preserving validation, approval, execution receipts and tracing.
+**Recovery defaults:** The v1.0 baseline allowed three attempts for transient reads. The Phase 6 rerun allows six, with back-off capped at two seconds and a maximum total back-off of 7.5 seconds per read. Existing runs retain their recorded policy. One schema repair for malformed output, then one fallback model attempt. Open the model circuit after three consecutive transient failures and allow a probe after 30 s. Bound total waiting time and escalate with evidence. Configure one retry owner per call to avoid multiplying library retries. With healing off, disable retries, repair, fallback and circuit recovery while preserving validation, approval, execution receipts and tracing.
 
 ## Phase 7 — Testing, security and quality assurance
 

@@ -15,13 +15,23 @@ from .fixtures import Record
 from .registry import TOOLS
 
 T = TypeVar("T")
-BACKOFF = (0.5, 1.0)
+BACKOFF = (0.5, 1.0, 2.0, 2.0, 2.0)
+DEFAULT_READ_ATTEMPTS = len(BACKOFF) + 1
 
 
 class FaultPolicy(Record):
     seed: int = 0
     fault_rate: float = Field(default=0, ge=0, le=1, allow_inf_nan=False)
     healing: bool = True
+    read_attempts: int = Field(
+        default=DEFAULT_READ_ATTEMPTS, ge=1, le=DEFAULT_READ_ATTEMPTS
+    )
+
+    @classmethod
+    def from_saved(cls, raw: str) -> "FaultPolicy":
+        policy = json.loads(raw)
+        policy.setdefault("read_attempts", 3)
+        return cls.model_validate(policy)
 
 
 class ReadEvent(TypedDict):
@@ -50,7 +60,7 @@ class ReadSession:
         )
         self.calls[name] += 1
         call = self.calls[name]
-        limit = len(BACKOFF) + 1 if self.policy.healing else 1
+        limit = self.policy.read_attempts if self.policy.healing else 1
         for attempt in range(1, limit + 1):
             key = json.dumps([self.policy.seed, self.scenario_id, name, call, attempt])
             sample = int.from_bytes(hashlib.sha256(key.encode()).digest()[:8], "big")

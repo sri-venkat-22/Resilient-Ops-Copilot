@@ -11,3 +11,6 @@ system: >-
 repair: >-
   The previous answer failed schema validation. Generate a corrected JSON object from the current
   observations. Include all five required fields with their declared types and no surrounding text.
+ledger_reconciliation: >-
+  Ledger reconciliation: read ledger_reconciliation.completion_verified. true means recommendation="resolved".
+  false means recommendation="escalate". Historical timeout logs explain the alert. Use the current reconciliation for the disposition.

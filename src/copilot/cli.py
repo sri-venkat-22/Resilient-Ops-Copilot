@@ -15,7 +15,7 @@ from .db import open_db
 from .model import MODELS
 from .operations.fixtures import load_scenario, scenario_ids
 from .operations.investigation import investigate
-from .operations.retries import FaultPolicy
+from .operations.retries import DEFAULT_READ_ATTEMPTS, FaultPolicy
 from .workflow import decide, report, start, work
 
 
@@ -55,6 +55,12 @@ def main() -> None:
         help="use live local Ollama diagnosis (default: deterministic unless PRIMARY_MODEL is set)",
     )
     run.add_argument("--prompt-version", choices=["v1", "v2"], default="v1")
+    run.add_argument(
+        "--read-attempts",
+        type=int,
+        choices=range(1, DEFAULT_READ_ATTEMPTS + 1),
+        default=DEFAULT_READ_ATTEMPTS,
+    )
     run.add_argument(
         "--fault-rate",
         type=float,
@@ -174,6 +180,7 @@ def main() -> None:
                         seed=args.seed,
                         fault_rate=args.fault_rate,
                         healing=not args.no_healing,
+                        read_attempts=args.read_attempts,
                     ),
                 )
             else:

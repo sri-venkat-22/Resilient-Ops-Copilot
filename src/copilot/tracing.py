@@ -6,15 +6,17 @@ from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from functools import cache, wraps
+from pathlib import Path
 from typing import ParamSpec, TypeVar
 
 from opentelemetry import trace
 from opentelemetry.context import Context
-from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
 from opentelemetry.sdk.resources import Resource
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor
 from opentelemetry.sdk.trace.id_generator import RandomIdGenerator
+
+from .trace_export import BufferedTraceExporter
 
 P = ParamSpec("P")
 T = TypeVar("T")
@@ -56,6 +58,26 @@ def created(rid: str, case: str) -> None:
 
 
 @cache
+def exporter(endpoint: str) -> BufferedTraceExporter:
+    default = (
+        Path(os.getenv("APP_DB_PATH", "~/.local/share/resilient-ops-copilot/app.db"))
+        .expanduser()
+        .parent
+        / "otlp-pending"
+    )
+    return BufferedTraceExporter(
+        endpoint, Path(os.getenv("OTEL_SPOOL_PATH", str(default)))
+    )
+
+
+def flush_traces(endpoint: str) -> None:
+    if not provider(endpoint).force_flush() or not exporter(endpoint).drain():
+        raise RuntimeError(
+            "Phoenix has unacknowledged trace batches. Restore the collector and retry."
+        )
+
+
+@cache
 def provider(endpoint: str) -> TracerProvider:
     result = TracerProvider(
         id_generator=IncidentIds(),
@@ -66,11 +88,7 @@ def provider(endpoint: str) -> TracerProvider:
             }
         ),
     )
-    result.add_span_processor(
-        BatchSpanProcessor(
-            OTLPSpanExporter(endpoint=endpoint.rstrip("/") + "/v1/traces")
-        )
-    )
+    result.add_span_processor(BatchSpanProcessor(exporter(endpoint)))
     return result
 
 

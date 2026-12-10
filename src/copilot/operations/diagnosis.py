@@ -29,6 +29,17 @@ class Diagnosis(Record):
     action: Action | None = None
 
 
+def ledger_confirms_completion(
+    job: Job, batch: Settlement, control: Control | None
+) -> bool:
+    return (
+        isinstance(control, Ledger)
+        and job.status == "succeeded"
+        and job.job_id == batch.job_id
+        and control.confirmed_trades == batch.settled == batch.total
+    )
+
+
 def diagnose(book: str, state: Preconditions) -> Diagnosis:
     job, batch, control = state.job, state.settlement, state.control
 
@@ -43,11 +54,7 @@ def diagnose(book: str, state: Preconditions) -> Diagnosis:
         )
 
     if book == "RB-04":
-        if (
-            isinstance(control, Ledger)
-            and job.status == "succeeded"
-            and control.confirmed_trades == batch.settled == batch.total
-        ):
+        if ledger_confirms_completion(job, batch, control):
             return Diagnosis(
                 status="resolved",
                 summary=f"Verified all {batch.total:,} trades against the ledger. No rerun required.",

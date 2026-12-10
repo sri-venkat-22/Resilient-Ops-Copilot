@@ -171,20 +171,23 @@ y = para(
 )
 c = batches["C"]
 d = batches["D"]
+target_result = "met" if c["resolved"] >= 17 else "missed"
+uplift_result = "met" if x["uplift_percentage_points"] >= 30 else "missed"
 y = para(
     y,
     "Resolution target",
-    f"With healing enabled, batch C correctly resolved {c['resolved']}/20 ({x['resolution_at_30pct']:.0%}), below the 17/20 target. Batch D resolved {d['resolved']}/20 with healing disabled. The {x['uplift_percentage_points']}-percentage-point gain exceeded the 30-point uplift target.",
+    f"With healing enabled, batch C correctly resolved {c['resolved']}/20 ({x['resolution_at_30pct']:.0%}) and {target_result} the 17/20 target. Batch D correctly resolved {d['resolved']}/20 with healing disabled. The measured gain of {x['uplift_percentage_points']} percentage points {uplift_result} the 30-point uplift target.",
 )
 y = para(
     y,
     "Clean prompt comparison",
-    "At zero injected faults with healing enabled, v2 recovered SC-05 with an approved action and resolved SC-13 by checking the posting ledger. V1 escalated both. V2 correctly resolved 16/20 and v1 resolved 14/20.",
+    f"At zero injected faults with healing enabled, v2 correctly resolved {batches['A']['resolved']}/20 and v1 correctly resolved {batches['E']['resolved']}/20. The grader accepted {batches['A']['graded_pass']} outcomes with v2 and {batches['E']['graded_pass']} with v1.",
 )
+c_escalations = [r for r in rows if r["batch"] == "C" and r["status"] == "escalated"]
 para(
     y,
-    "Failure inspection",
-    "In C, SC-03 exhausted the settlement-summary read budget. SC-05 and SC-07 exhausted file checks. SC-17 could not obtain job status after three attempts. SC-12 withheld the model recommendation because it disagreed with the verified prerequisites.",
+    "Escalations under faults",
+    f"Batch C escalated {len(c_escalations)} cases. Of those, {sum(r['passed'] for r in c_escalations)} matched the private key. The scenario scores identify each escalation and its grading result. The case archive records the final explanation and the outcome of every investigative read attempt.",
 )
 end()
 y = title("Observability and restart", "What the trace and crash tests show")
@@ -193,7 +196,7 @@ pdf.drawImage(im, 48, 395, width=516, height=245, preserveAspectRatio=True)
 y = para(
     368,
     "Trace coverage",
-    f"Phoenix returned the expected spans through the observed workflow position for {x['complete_traces']}/{len(rows)} cases. The target is 100%. The case archive records missing nodes and model or tool attempts, including gaps during OTLP export.",
+    f"Phoenix returned the expected workflow, model, retrieval and tool spans for {x['complete_traces']}/{len(rows)} terminal cases. The target is 100%. Each case record includes the collector trace ID and its exported spans. Each scenario score lists any missing spans.",
 )
 y = para(
     y,
@@ -225,7 +228,7 @@ y = para(
 para(
     y,
     "Delivery evidence",
-    "The evaluation directory contains the frozen manifest, case archive, offline scores, five crash results and fault-demo records. The demo directory contains Phoenix captures, the narrated recovery replay and a ten-minute recorded walkthrough with prepared questions and answers.",
+    "The evaluation directory contains the frozen manifest, case archive, offline scores, five crash results and fault-demo records. The ten-minute walkthrough and Phoenix screenshots in the demo directory document the original v1.0 evaluation.",
 )
 end()
 pdf.save()

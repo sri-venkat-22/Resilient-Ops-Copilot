@@ -35,6 +35,8 @@ def run_case(folder: Path, seed: int, model: str) -> dict[str, Any]:
             "0.30",
             "--seed",
             str(seed),
+            "--read-attempts",
+            "3",
         )
         rid = run["run_id"]
         attempts = [e["data"] for e in run["events"] if e["event"] == "tool_attempt"]

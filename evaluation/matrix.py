@@ -13,7 +13,7 @@ from copilot.db import open_db
 from copilot.operations.fixtures import load_scenario, scenario_ids
 from copilot.operations.retries import FaultPolicy
 from copilot.prompt import PromptVersion
-from copilot.tracing import trace_id
+from copilot.tracing import flush_traces, trace_id
 from copilot.workflow import decide, enqueue, report, work
 from evaluation.grader import load_key
 from evaluation.runner import grade_run
@@ -84,7 +84,8 @@ def run(folder: Path, review: bool = False) -> None:
         raise ValueError("Configuration differs from the frozen evaluation manifest.")
     if not path.exists():
         save(path, frozen)
-    if not os.environ.get("OTEL_EXPORTER_OTLP_ENDPOINT"):
+    endpoint = os.environ.get("OTEL_EXPORTER_OTLP_ENDPOINT")
+    if not endpoint:
         raise ValueError(
             "Set OTEL_EXPORTER_OTLP_ENDPOINT to the Phoenix HTTP endpoint."
         )
@@ -160,3 +161,4 @@ def run(folder: Path, review: bool = False) -> None:
                 }
                 save(directory / ("review.json" if review else "run.json"), record)
                 print(batch, case, result["status"], flush=True)
+            flush_traces(endpoint)

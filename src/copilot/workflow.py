@@ -18,7 +18,13 @@ from . import incident, model, model_recovery
 from .incident import Choice, report
 from .operations.fixtures import Scenario
 from .operations.investigation import Investigation, investigate
-from .operations.retries import FaultPolicy, ReadEvent, ReadExhausted, ReadSession
+from .operations.retries import (
+    DEFAULT_READ_ATTEMPTS,
+    FaultPolicy,
+    ReadEvent,
+    ReadExhausted,
+    ReadSession,
+)
 from .prompt import Prompt, PromptVersion, load_prompt
 from .tracing import created, node
 
@@ -82,9 +88,7 @@ def build_graph(
         settings = db.execute(
             "SELECT policy_json FROM run_settings WHERE run_id=?", (run_id,)
         ).fetchone()
-        policy = (
-            FaultPolicy.model_validate_json(settings[0]) if settings else FaultPolicy()
-        )
+        policy = FaultPolicy.from_saved(settings[0]) if settings else FaultPolicy()
         session = ReadSession(scenario.scenario_id, policy)
         try:
             evidence = investigate(scenario, session, current_file)
@@ -118,7 +122,7 @@ def build_graph(
                 else load_prompt("v1")
             )
             policy = (
-                FaultPolicy.model_validate_json(row["policy_json"])
+                FaultPolicy.from_saved(row["policy_json"])
                 if row["policy_json"]
                 else FaultPolicy()
             )
@@ -321,7 +325,7 @@ def enqueue(
     creator_id: str | None = None,
     request_key: str | None = None,
 ) -> str:
-    prompt = load_prompt(prompt_version)
+    prompt = load_prompt(prompt_version, scenario.runbook_id)
     policy = policy or FaultPolicy()
     run_id = str(uuid4())
     inputs = {
@@ -329,6 +333,9 @@ def enqueue(
         "prompt_version": prompt_version,
         **policy.model_dump(),
     }
+    if policy.read_attempts == DEFAULT_READ_ATTEMPTS:
+        # Retain the request identity of callers using the server defaults.
+        del inputs["read_attempts"]
     request_hash = hashlib.sha256(
         json.dumps(inputs, sort_keys=True).encode()
     ).hexdigest()

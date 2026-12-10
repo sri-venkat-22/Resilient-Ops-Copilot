@@ -10,6 +10,7 @@ from opentelemetry import trace
 from pydantic import ValidationError
 
 from .memory import Prior, retrieve
+from .operations.diagnosis import ledger_confirms_completion
 from .operations.fixtures import FileObservation, Job, Record, Settlement
 from .operations.investigation import Investigation
 from .prompt import Prompt, load_prompt
@@ -66,11 +67,20 @@ def build_context(
     ]
     current = [r.model_dump(exclude_none=True) for r in records]
     history: list[dict[str, Any]] = []
-    payload = {
+    payload: dict[str, Any] = {
         "runbook": e.runbook.model_dump(),
         "current": current,
         "history": history,
     }
+    if e.runbook.runbook_id == "RB-04":
+        payload["ledger_reconciliation"] = {
+            "completion_verified": ledger_confirms_completion(
+                e.job, e.settlement, e.control
+            ),
+            "rule": "If completion_verified is true, report resolved. Otherwise escalate for operator investigation.",
+            "evidence_ids": [e.job.evidence_id, e.settlement.evidence_id]
+            + ([e.control.evidence_id] if e.control else []),
+        }
     ids = [r.evidence_id for r in records]
     if e.control:
         current.append(e.control.model_dump())
@@ -150,7 +160,7 @@ def review(
     if model not in MODELS:
         raise ValueError("Supported local models are qwen2.5:3b and qwen2.5:1.5b")
     base = os.environ.get("OLLAMA_BASE_URL", "http://127.0.0.1:11434").rstrip("/")
-    prompt = prompt or load_prompt("v1")
+    prompt = prompt or load_prompt("v1", evidence.runbook.runbook_id)
     if priors is None:
         priors = retrieve(db, run_id, evidence, base)
     # Cap the requested Ollama window at the installed model's context length.
@@ -178,6 +188,13 @@ def review(
     schema["properties"]["file_evidence_id"]["enum"] = [
         f.evidence_id for f in evidence.file_checks
     ]
+    if evidence.runbook.runbook_id == "RB-04":
+        # Ledger reconciliation is a read-only runbook with two possible outcomes.
+        schema["properties"]["recommendation"]["enum"] = ["resolved", "escalate"]
+        schema["properties"]["recommendation"]["description"] = (
+            "Choose resolved when the job succeeded and the ledger, settled count "
+            "and total agree. Choose escalate for a discrepancy."
+        )
     if context.history:
         schema["properties"]["prior_run_ids"]["items"]["enum"] = [
             r.run_id for r in context.history

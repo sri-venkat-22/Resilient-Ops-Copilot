@@ -162,7 +162,10 @@ def api_router(path: Path, worker: Worker) -> APIRouter:
                 load_scenario(body.scenario_id),
                 prompt_version=body.prompt_version,
                 policy=FaultPolicy(
-                    seed=body.seed, fault_rate=body.fault_rate, healing=body.healing
+                    seed=body.seed,
+                    fault_rate=body.fault_rate,
+                    healing=body.healing,
+                    read_attempts=body.read_attempts,
                 ),
                 ollama_model=os.environ.get("PRIMARY_MODEL") or None,
                 creator_id=user["id"],

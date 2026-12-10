@@ -106,3 +106,22 @@ def test_model_cannot_override_current_runbook(
         rid = start(db, load_scenario("SC-01"), ollama_model=review.model)
         result = report(db, rid)
     assert result["status"] == "escalated" and result["proposal_id"] is None
+
+
+def test_ledger_reconciliation_requires_matching_live_counts() -> None:
+    import json
+
+    from copilot.operations.controls import Ledger
+    from copilot.prompt import load_prompt
+
+    evidence = investigate(load_scenario("SC-12"))
+    prompt = load_prompt("v2", evidence.runbook.runbook_id)
+    assert prompt.digest != load_prompt("v2").digest
+    assert isinstance(evidence.control, Ledger)
+    for count, verified in [(evidence.settlement.total, True), (0, False)]:
+        reading = evidence.control.model_copy(update={"confirmed_trades": count})
+        data = evidence.model_copy(update={"control": reading})
+        context = json.loads(model.build_context(data, [], prompt).content)
+        reconciliation = context["ledger_reconciliation"]
+        assert reconciliation["completion_verified"] is verified
+        assert reconciliation["evidence_ids"] == ["job-01", "batch-01", "control-01"]
