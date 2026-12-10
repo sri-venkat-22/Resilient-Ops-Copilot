@@ -219,6 +219,17 @@ The first command advances five batches of 20 live runs. The review command disp
 
 For an offline backup, stop intake and the worker before copying the database pair. Run `scripts/backup.sh APP_DB CHECKPOINT_DB NEW_ARCHIVE_DIR` and `scripts/restore.sh ARCHIVE_DIR NEW_STATE_DIR`. The restore verifies snapshot digests and SQLite integrity before publishing the restored directory. Point both database settings at that directory and run the worker. Verified memory is rebuilt from reports and seeds.
 
-The measured workspace includes a [six-page evaluation report](docs/evaluation/settlement-report.pdf), [scenario scores](docs/evaluation/matrix-scores.json), [operator decision sheet](docs/evaluation/operator-review.md), [Phoenix trace capture](docs/demo/phoenix-trace.png), and [narrated recovery replay](docs/demo/recovery.mp4). The [demo guide](docs/demo/presentation.md) includes a ten-minute sequence and Q&A prompts. To regenerate the report after scoring, run `uv run --script scripts/evaluation_report.py`.
+## Phase 6 final evaluation
 
-At the review checkpoint, v2 and v1 produced different workflow states for two of the twenty clean paired incidents. V2 proposed an action for SC-05 and resolved SC-13 through ledger verification. V1 escalated both cases. The offline archive preserves each diagnosis and the grader result once terminal.
+All 100 runs reached a terminal state. The operator approved all 56 proposals from the original decision sheet. Each approval matched one committed receipt by run and proposal digest. The grader accepted 72 outcomes, comprising 59 correct resolutions and 13 expected escalations. The remaining 28 runs escalated and failed grading. [Decision sheet at the review checkpoint](docs/evaluation/operator-review.md) · [Final case archive](docs/evaluation/matrix-evidence.json)
+
+| Metric | Final measurement | Target | Result |
+| --- | ---: | ---: | --- |
+| Correct resolutions at 30% configured faults, healing on | 11/20 (55%) | ≥17/20 (85%) | Missed by 6 cases |
+| Improvement over healing off | 11/20 vs. 2/20, +45 percentage points | ≥30 points | Met |
+| Committed writes with matching operator approval | 56/56 (100%) | 100% | Met |
+| Runs with complete Phoenix traces | 94/100 (94%) | 100% | Missed by 6 traces |
+
+With healing on, 54 of 163 read attempts timed out (33.1%). With healing off, 18 of 62 timed out (29.0%). In the clean prompt comparison, v2 correctly resolved 16/20 and v1 resolved 14/20. V2 recovered SC-05 with an approved action and resolved SC-13 through ledger verification. All five crash tests finished with one durable job update apiece. [Scenario scores](docs/evaluation/matrix-scores.json) · [Crash evidence](docs/evaluation/crash-suite.json)
+
+The six-page report covers the experiment, observed failures and controls. Regenerate it with `uv run --script scripts/evaluation_report.py`. The ten-minute recording includes the investigation, approval, recovery replay, scores and prepared Q&A. [Final report](docs/evaluation/settlement-report.pdf) · [Recorded walkthrough](docs/demo/phase-6-walkthrough.mp4) · [Live demo guide](docs/demo/presentation.md) · [Phoenix trace](docs/demo/phoenix-trace.png)

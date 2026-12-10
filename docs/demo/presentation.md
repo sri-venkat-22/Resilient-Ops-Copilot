@@ -1,5 +1,22 @@
 # Ten-minute demonstration and discussion
 
+The recorded walkthrough follows SC-01 from the alert to an approved receipt, plays the fault and crash replay, explains both missed targets, and closes with prepared questions. The table below is the agenda for a live session with audience questions. [Ten-minute recording](phase-6-walkthrough.mp4)
+
+| Recording time | Chapter |
+|---|---|
+| 0:00 | SC-01 alert and file observations |
+| 1:00 | Phoenix trace and measured run identifiers |
+| 2:00 | Approval desk, proposal digest and receipt |
+| 3:00 | Five batches and paired comparisons |
+| 4:00 | Fault and crash replay |
+| 5:00 | Final resolution and grading results |
+| 6:00 | Failed recoveries and missing spans |
+| 7:00 | Decision rights and restore evidence |
+| 8:00 | Prepared Q&A on replay and stale proposals |
+| 9:00 | Prepared Q&A on grading and offline recomputation |
+
+## Live session
+
 | Time | Operator action | What to show |
 |---|---|---|
 | 0:00–1:00 | Open the incident catalog and select SC-01. | Identify the delayed exchange file, failed job and 1,240 pending trades. |

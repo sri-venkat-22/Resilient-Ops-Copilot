@@ -57,6 +57,8 @@ def summarize(archive_file: Path, crash_file: Path) -> dict[str, Any]:
         status = report["status"]
         required = Counter(["incident.created", "collect", "analyze", "propose"])
         required.update(a["tool"] for a in attempts)
+        if row["attempts"]:
+            required.update(["retrieve verified history"])
         required.update(
             "model." + a["stage"]
             for a in row["attempts"]
