@@ -174,11 +174,7 @@ def diagnose(
     endpoint = hashlib.sha256(base.encode()).hexdigest()
     with span("retrieve verified history", "RETRIEVER"):
         priors = retrieve(db, run_id, evidence, base)
-    fallback = os.environ.get("FALLBACK_MODEL") or next(
-        name for name in model.MODELS if name != primary
-    )
-    if fallback not in model.MODELS or fallback == primary:
-        raise ValueError("Choose a supported fallback distinct from the primary.")
+    fallback = model.fallback_model(primary)
     errors: list[str] = []
     outcome, detail = "", ""
     for stage, name in (

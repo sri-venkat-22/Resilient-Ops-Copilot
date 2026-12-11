@@ -2,13 +2,15 @@
 
 import argparse
 import json
-from collections import Counter
+from collections import Counter, defaultdict
 from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 import httpx
 
+from copilot.operations.fixtures import scenario_ids
+from copilot.tracing import trace_id
 from evaluation.matrix import BATCHES, save
 
 
@@ -28,9 +30,24 @@ def archive(folder: Path, output: Path, endpoint: str) -> None:
             break
         params["cursor"] = page["next_cursor"]
     rows = []
-    for path in sorted(folder.glob("*/*/run.json")):
-        review = path.with_name("review.json")
-        row = json.loads((review if review.exists() else path).read_text())
+    directories = {
+        p.parent
+        for name in ("run.json", "review.json")
+        for p in folder.glob("*/*/" + name)
+    }
+    for directory in sorted(directories):
+        snapshots = [
+            json.loads(path.read_text())
+            for path in (directory / "review.json", directory / "run.json")
+            if path.exists()
+        ]
+        row = max(
+            snapshots,
+            key=lambda snapshot: (
+                snapshot["updated_at"],
+                snapshot["failures"] is not None,
+            ),
+        )
         row["trace"] = traces.get(row["trace_id"])
         rows.append(row)
     save(
@@ -39,11 +56,47 @@ def archive(folder: Path, output: Path, endpoint: str) -> None:
     )
 
 
+def connected_trace(trace: dict[str, Any], run_id: str) -> bool:
+    if trace.get("trace_id") != trace_id(run_id):
+        return False
+    spans = trace.get("spans", [])
+    roots = [s for s in spans if s["parent_id"] is None]
+    if len(roots) != 1 or roots[0]["name"] != "incident.created":
+        return False
+    children: dict[str, list[str]] = defaultdict(list)
+    for span in spans:
+        children[span["parent_id"]].append(span["span_id"])
+    pending = [roots[0]["span_id"]]
+    visited: set[str] = set()
+    while pending:
+        current = pending.pop()
+        if current in visited:
+            return False
+        visited.add(current)
+        pending.extend(children[current])
+    return len(visited) == len(spans)
+
+
 def summarize(archive_file: Path, crash_file: Path) -> dict[str, Any]:
     cases = json.loads(archive_file.read_text())["cases"]
     results: list[dict[str, Any]] = []
+    catalog = set(scenario_ids())
+    seen_cases: set[tuple[str, str]] = set()
+    seen_runs: set[str] = set()
     for row in cases:
         report = row["report"]
+        case = row["batch"], row["case"]
+        if case in seen_cases or report["run_id"] in seen_runs:
+            raise ValueError(f"Duplicate case or run in evaluation archive: {case}")
+        if (
+            row["batch"] not in BATCHES
+            or row["case"] not in catalog
+            or row["case"] != report["snapshot"]["scenario_id"]
+            or row["trace_id"] != trace_id(report["run_id"])
+        ):
+            raise ValueError(f"Inconsistent evaluation record: {case}")
+        seen_cases.add(case)
+        seen_runs.add(report["run_id"])
         trace = row["trace"] or {}
         spans = Counter(s["name"] for s in trace.get("spans", []))
         attempts = [e["data"] for e in report["events"] if e["event"] == "tool_attempt"]
@@ -81,7 +134,8 @@ def summarize(archive_file: Path, crash_file: Path) -> dict[str, Any]:
                 "passed": row["failures"] == [],
                 "failures": row["failures"],
                 "trace_id": row["trace_id"],
-                "trace_complete": not bool(required - spans),
+                "trace_complete": not (required - spans)
+                and connected_trace(trace, report["run_id"]),
                 "missing_spans": dict(required - spans),
                 "tool_calls": len(attempts),
                 "timeouts": sum(a["outcome"] == "timeout" for a in attempts),

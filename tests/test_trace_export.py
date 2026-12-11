@@ -35,15 +35,18 @@ def test_collector_outage_replays_original_span_after_restart(tmp_path: Path) ->
     ack.partial_success.rejected_spans = 1
     request = httpx.Request("POST", resumed.url)
     replies = [
+        httpx.Response(200, content=b"invalid response", request=request),
         httpx.Response(200, content=ack.SerializeToString(), request=request),
         httpx.Response(200, content=b"", request=request),
     ]
     with patch.object(httpx.Client, "post", side_effect=replies) as post:
         assert not resumed.drain() and pending.exists()
+        assert not resumed.drain() and pending.exists()
         assert resumed.drain() and not pending.exists()
         assert [call.kwargs["content"] for call in post.call_args_list] == [
             payload,
             payload,
+            payload,
         ]
-        assert resumed.drain() and post.call_count == 2
+        assert resumed.drain() and post.call_count == 3
     provider.shutdown()

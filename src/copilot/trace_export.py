@@ -9,6 +9,7 @@ from pathlib import Path
 from uuid import uuid4
 
 import httpx
+from google.protobuf.message import DecodeError  # type: ignore[import-untyped]
 from opentelemetry.exporter.otlp.proto.common.trace_encoder import encode_spans
 from opentelemetry.proto.collector.trace.v1.trace_service_pb2 import (
     ExportTraceServiceResponse,
@@ -52,7 +53,7 @@ class BufferedTraceExporter(SpanExporter):
                         if ack.partial_success.rejected_spans:
                             log.error("Phoenix rejected spans in %s", path.name)
                             return False
-                    except httpx.HTTPError as exc:
+                    except (httpx.HTTPError, DecodeError) as exc:
                         log.warning(
                             "Keeping OTLP batch for retry: %s", type(exc).__name__
                         )

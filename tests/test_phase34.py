@@ -3,6 +3,7 @@ import sqlite3
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from threading import Barrier
 from typing import Any
 
 import pytest
@@ -17,6 +18,25 @@ from copilot.web.auth import create_user, digest
 from copilot.workflow import decide, enqueue, report, start, work
 
 API = "/api/v1"
+
+
+def test_concurrent_first_open(tmp_path: Path) -> None:
+    barrier = Barrier(6)
+
+    def initialize(path: Path) -> tuple[int, str]:
+        barrier.wait(timeout=10)
+        with open_db(path) as db:
+            return (
+                db.execute("PRAGMA user_version").fetchone()[0],
+                db.execute("PRAGMA journal_mode").fetchone()[0],
+            )
+
+    with ThreadPoolExecutor(6) as pool:
+        for index in range(4):
+            assert (
+                list(pool.map(initialize, [tmp_path / f"{index}.db"] * 6))
+                == [(2, "wal")] * 6
+            )
 
 
 def wait_for(client: TestClient, path: str, status: str) -> dict[str, Any]:

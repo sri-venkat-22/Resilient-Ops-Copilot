@@ -238,4 +238,6 @@ Recompute the scores offline with `uv run python -m evaluation.score_matrix --of
 
 ## Submission release
 
-The final submission is tagged `v1.1`. Its SC-01 release check resumed the original approval checkpoint and recorded one operator-approved rerun of `settlement-nightly`. The committed receipt and final resource records agree on 1,240 of 1,240 trades settled. The Phoenix trace contains all 19 expected spans through verification. [Approval, receipt and trace evidence](docs/release/sc-01.json)
+The submission is tagged `v1.1.1`. This patch fixes concurrent database startup, isolates the deterministic evaluator from service settings and verifies that scored traces belong to distinct runs and connect to their incident roots.
+
+The original `v1.1` release check resumed the SC-01 approval checkpoint and recorded one operator-approved rerun of `settlement-nightly`. The committed receipt and final resource records agree on 1,240 of 1,240 trades settled. The Phoenix trace contains all 19 expected spans through verification. [Approval, receipt and trace evidence](docs/release/sc-01.json)

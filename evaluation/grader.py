@@ -26,15 +26,16 @@ class AnswerKey(Record):
     expected_action: Action | None
 
 
+def key_directory() -> Path:
+    return Path(
+        os.getenv("EVALUATION_KEYS_PATH", Path(__file__).with_name("ground_truth"))
+    )
+
+
 def load_key(scenario_id: str) -> AnswerKey:
     if not re.fullmatch(r"SC-[0-9]{2}", scenario_id):
         raise ValueError("Invalid scenario ID")
-    path = (
-        Path(
-            os.getenv("EVALUATION_KEYS_PATH", Path(__file__).with_name("ground_truth"))
-        )
-        / f"{scenario_id}.json"
-    )
+    path = key_directory() / f"{scenario_id}.json"
     return AnswerKey.model_validate_json(path.read_bytes())
 
 

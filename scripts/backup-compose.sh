@@ -3,6 +3,7 @@
 set -eu
 umask 077
 destination=${1:?usage: backup-compose.sh DESTINATION}
+case "$destination" in /*) ;; *) destination="$PWD/$destination" ;; esac
 root=$(CDPATH='' cd -- "$(dirname "$0")/.." && pwd)
 cd "$root"
 compose() { if command -v docker-compose >/dev/null; then docker-compose "$@"; else docker compose "$@"; fi; }

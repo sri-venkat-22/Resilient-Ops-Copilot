@@ -10,6 +10,7 @@ from typing import Any
 import httpx
 
 from copilot.db import open_db
+from copilot.model import fallback_model
 from copilot.operations.fixtures import load_scenario, scenario_ids
 from copilot.operations.retries import FaultPolicy
 from copilot.prompt import PromptVersion
@@ -40,7 +41,7 @@ def manifest() -> dict[str, Any]:
     ).json()["models"]
     digests = {m["name"]: m["digest"] for m in models}
     primary = os.getenv("PRIMARY_MODEL") or "qwen2.5:3b"
-    fallback = os.getenv("FALLBACK_MODEL") or "qwen2.5:1.5b"
+    fallback = fallback_model(primary)
     paths = [
         p
         for pattern in (

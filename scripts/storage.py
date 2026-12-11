@@ -32,9 +32,8 @@ def backup(app: Path, checkpoints: Path, archive: Path) -> None:
         hashes = {}
         for name, src in (("app.db", app), ("checkpoints.db", checkpoints)):
             snapshot(src, root / name)
-            hashes[name] = hashlib.file_digest(
-                (root / name).open("rb"), "sha256"
-            ).hexdigest()
+            with (root / name).open("rb") as stream:
+                hashes[name] = hashlib.file_digest(stream, "sha256").hexdigest()
         (root / "manifest.json").write_text(json.dumps(hashes, indent=2))
         root.rename(archive)
 

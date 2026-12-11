@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -10,12 +11,14 @@ from typing import Any
 
 from copilot.operations.fixtures import scenario_ids
 from copilot.operations.outcome import ObservedOutcome
-from evaluation.grader import AnswerKey, grade_snapshot, load_key
+from evaluation.grader import AnswerKey, grade_snapshot, key_directory, load_key
 
 
-def cli(db: Path, *args: str) -> dict[str, Any]:
+def cli(db: Path, *args: str, env: dict[str, str] | None = None) -> dict[str, Any]:
     output = subprocess.check_output(
-        [sys.executable, "-m", "copilot.cli", "--db", str(db), *args], text=True
+        [sys.executable, "-m", "copilot.cli", "--db", str(db), *args],
+        text=True,
+        env=env,
     )
     result: dict[str, Any] = json.loads(output)
     return result
@@ -45,11 +48,31 @@ def grade_run(report: dict[str, Any], key: AnswerKey) -> list[str]:
 
 
 def run_case(db: Path, scenario_id: str) -> dict[str, Any]:
-    pending = cli(db, "run", scenario_id)
+    # Catalog fixtures always use deterministic diagnosis and their own storage.
+    env = {
+        k: v
+        for k, v in os.environ.items()
+        if k
+        not in {
+            "PRIMARY_MODEL",
+            "CHECKPOINT_DB_PATH",
+            "CHROMA_PATH",
+            "OTEL_EXPORTER_OTLP_ENDPOINT",
+        }
+    }
+    pending = cli(db, "run", scenario_id, env=env)
     run_id = pending["run_id"]
     if pending["status"] == "awaiting_approval":
-        cli(db, "decide", run_id, "approve", "--proposal", pending["proposal_id"])
-    final = cli(db, "show", run_id)
+        cli(
+            db,
+            "decide",
+            run_id,
+            "approve",
+            "--proposal",
+            pending["proposal_id"],
+            env=env,
+        )
+    final = cli(db, "show", run_id, env=env)
     # The runtime finishes before the evaluator opens this case's private key.
     key = load_key(scenario_id)
     if key.scenario_id != scenario_id:
@@ -86,9 +109,7 @@ def main() -> int:
     args = parser.parse_args()
     ids = scenario_ids()
     required = {f"SC-{n:02}" for n in range(1, 21)}
-    keys = {
-        path.stem for path in Path(__file__).with_name("ground_truth").glob("*.json")
-    }
+    keys = {path.stem for path in key_directory().glob("*.json")}
     if set(ids) != required or keys != required:
         parser.exit(
             1, "Week 1 requires fixtures and private keys for SC-01 through SC-20.\n"

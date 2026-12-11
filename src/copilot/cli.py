@@ -103,6 +103,8 @@ def main() -> None:
         help="inspect the queue, worker, approvals and Phoenix trace coverage",
     )
     args = parser.parse_args()
+    # The trace spool and child workers must follow an explicit --db override.
+    os.environ["APP_DB_PATH"] = str(args.db)
     from .tracing import configure_logs
 
     configure_logs()

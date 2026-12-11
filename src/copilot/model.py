@@ -20,6 +20,17 @@ INPUT_LIMIT = 3000
 OUTPUT_LIMIT = 384
 
 
+def fallback_model(primary: str) -> str:
+    if primary not in MODELS:
+        raise ValueError(f"Unsupported local model {primary!r}")
+    fallback = os.environ.get("FALLBACK_MODEL") or next(
+        name for name in MODELS if name != primary
+    )
+    if fallback not in MODELS or fallback == primary:
+        raise ValueError("Choose a supported fallback distinct from the primary.")
+    return fallback
+
+
 class Findings(Record):
     cause_evidence_id: str
     runbook_id: str

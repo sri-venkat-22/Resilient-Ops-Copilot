@@ -16,6 +16,16 @@ def test_catalog_case(case_id: str, tmp_path: Path) -> None:
     assert result["passed"], result["failures"]
 
 
+def test_deterministic_case_ignores_service_settings(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    external = tmp_path / "service-checkpoints.db"
+    monkeypatch.setenv("CHECKPOINT_DB_PATH", str(external))
+    monkeypatch.setenv("PRIMARY_MODEL", "unused-in-deterministic-evaluation")
+    assert run_case(tmp_path / "case.db", "SC-01")["passed"]
+    assert not external.exists()
+
+
 def test_all_eight_runbooks_used() -> None:
     ids = scenario_ids()
     assert len(ids) == 20
