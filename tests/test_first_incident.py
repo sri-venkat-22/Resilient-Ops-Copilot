@@ -1,5 +1,7 @@
 import json
 import subprocess
+import sysconfig
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -10,7 +12,8 @@ from evaluation.grader import ObservedOutcome, grade
 
 
 def test_inspection_trace() -> None:
-    output = subprocess.check_output(["copilot", "inspect", "SC-01"], text=True)
+    executable = Path(sysconfig.get_path("scripts")) / "copilot"
+    output = subprocess.check_output([executable, "inspect", "SC-01"], text=True)
     events = [json.loads(line) for line in output.splitlines()]
     assert len({event["run_id"] for event in events}) == 1
     assert [event["event"] for event in events] == [

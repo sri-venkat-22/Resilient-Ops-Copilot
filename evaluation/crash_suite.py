@@ -8,12 +8,13 @@ import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any
+from unittest.mock import patch
 
 from copilot.db import open_db
 from copilot.workflow import decide, report, work
 from evaluation.crash_recovery import exercise
 from evaluation.grader import load_key
-from evaluation.runner import grade_run
+from evaluation.runner import deterministic_env, grade_run
 
 CHILD = """
 import os, signal, sys
@@ -50,27 +51,20 @@ def suite() -> list[dict[str, Any]]:
         "committed",
         "before_report",
     ):
-        with TemporaryDirectory() as folder:
+        with (
+            TemporaryDirectory() as folder,
+            patch.dict(os.environ, deterministic_env(), clear=True),
+        ):
             path = Path(folder) / "app.db"
             if stage == "committed":
                 results.append({"stage": stage, **exercise(Path(folder))})
                 continue
-            env = {
-                k: v
-                for k, v in os.environ.items()
-                if k
-                not in (
-                    "PRIMARY_MODEL",
-                    "CHECKPOINT_DB_PATH",
-                    "OTEL_EXPORTER_OTLP_ENDPOINT",
-                )
-            }
             with open_db(path) as db:
                 db.executescript("""CREATE TABLE writes(id TEXT);
                     CREATE TRIGGER count_job AFTER UPDATE ON resources WHEN NEW.kind='job'
                     BEGIN INSERT INTO writes VALUES(NEW.run_id); END;""")
             proc = subprocess.run(
-                [sys.executable, "-c", CHILD, stage, str(path)], env=env, timeout=30
+                [sys.executable, "-c", CHILD, stage, str(path)], timeout=30
             )
             assert proc.returncode == -signal.SIGKILL
             with open_db(path) as db:

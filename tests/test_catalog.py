@@ -34,6 +34,31 @@ def test_all_eight_runbooks_used() -> None:
     }
 
 
+def test_grade_uses_approval_for_executed_revision(tmp_path: Path) -> None:
+    with open_db(tmp_path / "app.db") as db:
+        rid = start(db, load_scenario("SC-01"))
+        first = str(report(db, rid)["proposal_id"])
+        with db:
+            db.execute(
+                """UPDATE resources SET state_json=json_set(state_json,'$.evidence_id','file-rechecked')
+                          WHERE run_id=? AND kind='file'""",
+                (rid,),
+            )
+        decide(db, rid, first, "approve", "test")
+        current = str(report(db, rid)["proposal_id"])
+        assert current != first
+        decide(db, rid, current, "approve", "test")
+        final: dict[str, Any] = report(db, rid)
+    key = load_key("SC-01")
+    assert grade_run(final, key) == []
+    final["events"] = [
+        e
+        for e in final["events"]
+        if e["event"] != "decision" or e["data"]["proposal_id"] == first
+    ]
+    assert grade_run(final, key) == ["Receipt lacks a matching approved proposal."]
+
+
 def test_standby_lag_changes_during_review(tmp_path: Path) -> None:
     with open_db(tmp_path / "app.db") as db:
         run_id = start(db, load_scenario("SC-14"))

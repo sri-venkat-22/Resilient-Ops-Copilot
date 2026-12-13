@@ -9,6 +9,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any
 
+from pydantic import ValidationError
+
 from copilot.operations.fixtures import scenario_ids
 from copilot.operations.outcome import ObservedOutcome
 from evaluation.grader import AnswerKey, grade_snapshot, key_directory, load_key
@@ -25,7 +27,10 @@ def cli(db: Path, *args: str, env: dict[str, str] | None = None) -> dict[str, An
 
 
 def grade_run(report: dict[str, Any], key: AnswerKey) -> list[str]:
-    observed = ObservedOutcome.model_validate(report["snapshot"])
+    try:
+        observed = ObservedOutcome.model_validate(report["snapshot"])
+    except ValidationError:
+        return ["The final snapshot has missing or invalid observations."]
     failures = grade_snapshot(observed, key)
     if report["status"] != key.terminal_status:
         failures.append(f"Unexpected terminal status {report['status']!r}.")
@@ -37,19 +42,19 @@ def grade_run(report: dict[str, Any], key: AnswerKey) -> list[str]:
     if key.expected_action is None:
         if decisions or report["proposal_id"] is not None:
             failures.append("Read-only case proposed an operational write.")
-    elif (
-        len(decisions) != 1
-        or decisions[0]["choice"] != "approve"
-        or decisions[0]["proposal_id"] != report["proposal_id"]
-        or [r.proposal_id for r in observed.receipts] != [report["proposal_id"]]
-    ):
-        failures.append("Receipt lacks a matching approved proposal.")
+    else:
+        current = [d for d in decisions if d["proposal_id"] == report["proposal_id"]]
+        if (
+            len(current) != 1
+            or current[0]["choice"] != "approve"
+            or [r.proposal_id for r in observed.receipts] != [report["proposal_id"]]
+        ):
+            failures.append("Receipt lacks a matching approved proposal.")
     return failures
 
 
-def run_case(db: Path, scenario_id: str) -> dict[str, Any]:
-    # Catalog fixtures always use deterministic diagnosis and their own storage.
-    env = {
+def deterministic_env() -> dict[str, str]:
+    return {
         k: v
         for k, v in os.environ.items()
         if k
@@ -60,6 +65,10 @@ def run_case(db: Path, scenario_id: str) -> dict[str, Any]:
             "OTEL_EXPORTER_OTLP_ENDPOINT",
         }
     }
+
+
+def run_case(db: Path, scenario_id: str) -> dict[str, Any]:
+    env = deterministic_env()
     pending = cli(db, "run", scenario_id, env=env)
     run_id = pending["run_id"]
     if pending["status"] == "awaiting_approval":

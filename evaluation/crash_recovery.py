@@ -1,7 +1,6 @@
 """Reproduce the SC-01 post-commit SIGKILL in a disposable pair of SQLite databases."""
 
 import json
-import os
 import signal
 import subprocess
 import sys
@@ -14,7 +13,7 @@ from langgraph.checkpoint.sqlite import SqliteSaver
 from copilot.db import open_db
 from copilot.workflow import build_graph
 from evaluation.grader import load_key
-from evaluation.runner import grade_run
+from evaluation.runner import deterministic_env, grade_run
 
 # The child uses the production CLI and executor. Terminate as soon as the real
 # transaction returns, while the execute node still owes LangGraph its result.
@@ -39,7 +38,7 @@ with patch.object(incident, "execute_approved", kill_after_commit):
 def exercise(folder: Path) -> dict[str, Any]:
     app = folder / "app.db"
     checkpoints = folder / "checkpoints.db"
-    env = {**os.environ, "CHECKPOINT_DB_PATH": str(checkpoints)}
+    env = {**deterministic_env(), "CHECKPOINT_DB_PATH": str(checkpoints)}
 
     def cli(*args: str) -> dict[str, Any]:
         output = subprocess.check_output(
