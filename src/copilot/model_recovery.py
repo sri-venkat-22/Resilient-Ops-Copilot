@@ -174,14 +174,14 @@ def diagnose(
     endpoint = hashlib.sha256(base.encode()).hexdigest()
     with span("retrieve verified history", "RETRIEVER"):
         priors = retrieve(db, run_id, evidence, base)
-    fallback = model.fallback_model(primary)
     errors: list[str] = []
     outcome, detail = "", ""
-    for stage, name in (
-        ("primary", primary),
-        ("repair", primary),
-        ("fallback", fallback),
-    ):
+    stages = [("primary", primary)]
+    if healing:
+        stages.extend(
+            [("repair", primary), ("fallback", model.fallback_model(primary))]
+        )
+    for stage, name in stages:
         if stage == "repair" and outcome != "malformed":
             continue
         timeout = min(CALL_TIMEOUT, deadline - time.monotonic())
@@ -212,6 +212,6 @@ def diagnose(
                 _finish(db, row, endpoint, "ok", "", review)
                 return review
         errors.append(f"{stage} {name}: {detail}")
-        if not healing or outcome in ("rejected", "interrupted"):
+        if outcome in ("rejected", "interrupted"):
             break
     raise ValueError(". ".join(errors))

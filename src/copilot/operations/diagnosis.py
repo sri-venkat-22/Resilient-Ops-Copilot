@@ -15,6 +15,16 @@ from .controls import (
 from .fixtures import FileObservation, Job, Record, Settlement
 from .outcome import Action
 
+RUNBOOK_ACTIONS = {
+    "RB-01": "rerun_job",
+    "RB-02": "resume_batch",
+    "RB-03": "rerun_job",
+    "RB-05": "rerun_on_standby",
+    "RB-06": "rerun_job",
+    "RB-07": "rerun_job",
+    "RB-08": "rerun_job",
+}
+
 
 class Preconditions(Record):
     job: Job
@@ -46,11 +56,13 @@ def diagnose(book: str, state: Preconditions) -> Diagnosis:
     def escalate(reason: str) -> Diagnosis:
         return Diagnosis(status="escalated", summary=reason)
 
-    def propose(tool: str, summary: str, **args: str) -> Diagnosis:
+    def propose(summary: str, **args: str) -> Diagnosis:
         return Diagnosis(
             status="awaiting_approval",
             summary=summary,
-            action=Action(tool=tool, args={"job_id": job.job_id, **args}),
+            action=Action(
+                tool=RUNBOOK_ACTIONS[book], args={"job_id": job.job_id, **args}
+            ),
         )
 
     if book == "RB-04":
@@ -72,7 +84,6 @@ def diagnose(book: str, state: Preconditions) -> Diagnosis:
             and 0 < control.committed_rows == batch.settled < batch.total
         ):
             return propose(
-                "resume_batch",
                 "Resume at the first unposted row of the verified checkpoint.",
                 checkpoint_id=control.checkpoint_id,
                 after_row=str(control.committed_rows),
@@ -90,7 +101,6 @@ def diagnose(book: str, state: Preconditions) -> Diagnosis:
             and control.lag_rows == 0
         ):
             return propose(
-                "rerun_on_standby",
                 "Rerun on the available, synchronized standby.",
                 route=control.standby_name,
             )
@@ -122,4 +132,4 @@ def diagnose(book: str, state: Preconditions) -> Diagnosis:
             return escalate("A writer or incomplete rollback prevents a safe rerun.")
     elif book != "RB-07" or control is not None:
         return escalate("No applicable rerun policy for this evidence.")
-    return propose("rerun_job", f"{book} checks passed. Review the proposed job rerun.")
+    return propose(f"{book} checks passed. Review the proposed job rerun.")

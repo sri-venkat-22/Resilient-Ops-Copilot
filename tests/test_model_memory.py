@@ -108,6 +108,20 @@ def test_model_cannot_override_current_runbook(
     assert result["status"] == "escalated" and result["proposal_id"] is None
 
 
+def test_blocked_recommendation_reports_the_failed_control(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def unverified(*args: object) -> model.ModelReview:
+        raise ValueError("Provider returned an invalid diagnosis.")
+
+    monkeypatch.setattr(model, "review", unverified)
+    with open_db(tmp_path / "app.db") as db:
+        rid = start(db, load_scenario("SC-10"), ollama_model="qwen2.5:3b")
+        result = report(db, rid)
+    assert result["status"] == "escalated" and result["proposal_id"] is None
+    assert "Input checksum does not match" in str(result["summary"])
+
+
 def test_ledger_reconciliation_requires_matching_live_counts() -> None:
     import json
 
@@ -122,6 +136,8 @@ def test_ledger_reconciliation_requires_matching_live_counts() -> None:
         reading = evidence.control.model_copy(update={"confirmed_trades": count})
         data = evidence.model_copy(update={"control": reading})
         context = json.loads(model.build_context(data, [], prompt).content)
+        assert [entry["evidence_id"] for entry in context["alert_logs"]] == ["log-01"]
+        assert all("message" not in entry for entry in context["current"])
         reconciliation = context["ledger_reconciliation"]
         assert reconciliation["completion_verified"] is verified
         assert reconciliation["evidence_ids"] == ["job-01", "batch-01", "control-01"]

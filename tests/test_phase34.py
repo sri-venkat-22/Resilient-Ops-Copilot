@@ -6,6 +6,7 @@ from pathlib import Path
 from threading import Barrier
 from typing import Any
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 
@@ -205,6 +206,28 @@ def test_reconcile_before_intake_and_observe_live_job(tmp_path: Path) -> None:
         assert report(db, rid)["status"] == "escalated"
         assert report(db, executing)["status"] == "resolved"
         assert incident.execute_approved(db, executing, pid) == expected
+
+
+def test_readiness_checks_fallback(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    primary, fallback = "qwen2.5:3b", "qwen2.5:1.5b"
+    monkeypatch.setenv("PRIMARY_MODEL", primary)
+    monkeypatch.setenv("FALLBACK_MODEL", fallback)
+    installed = [primary, "all-minilm:latest"]
+
+    def tags(url: str, timeout: float) -> httpx.Response:
+        return httpx.Response(
+            200,
+            request=httpx.Request("GET", url),
+            json={"models": [{"name": name} for name in installed]},
+        )
+
+    monkeypatch.setattr(httpx, "get", tags)
+    with TestClient(create_app(tmp_path / "app.db")) as client:
+        assert client.get(API + "/health/ready").status_code == 503
+        installed.append(fallback)
+        assert client.get(API + "/health/ready").status_code == 200
 
 
 def test_upgrade_populated_aggregate_database(tmp_path: Path) -> None:

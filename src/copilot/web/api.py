@@ -15,6 +15,7 @@ from pydantic import Field
 
 from .. import incident
 from ..db import open_db
+from ..model import fallback_model
 from ..operations.diagnosis import Preconditions
 from ..operations.fixtures import Record, load_scenario, scenario_ids
 from ..operations.retries import FaultPolicy
@@ -306,7 +307,7 @@ def api_router(path: Path, worker: Worker) -> APIRouter:
                 models = httpx.get(base + "/api/tags", timeout=2)
                 models.raise_for_status()
                 installed = {item["name"] for item in models.json()["models"]}
-                if primary not in installed or not (
+                if not {primary, fallback_model(primary)} <= installed or not (
                     {"all-minilm", "all-minilm:latest"} & installed
                 ):
                     raise HTTPException(503, "Configured local models unavailable.")

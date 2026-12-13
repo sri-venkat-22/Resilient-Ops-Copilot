@@ -10,7 +10,7 @@ from opentelemetry import trace
 from pydantic import ValidationError
 
 from .memory import Prior, retrieve
-from .operations.diagnosis import ledger_confirms_completion
+from .operations.diagnosis import RUNBOOK_ACTIONS, ledger_confirms_completion
 from .operations.fixtures import FileObservation, Job, Record, Settlement
 from .operations.investigation import Investigation
 from .prompt import Prompt, load_prompt
@@ -77,9 +77,11 @@ def build_context(
         *e.file_checks,
     ]
     current = [r.model_dump(exclude_none=True) for r in records]
+    alert_logs: list[dict[str, str]] = []
     history: list[dict[str, Any]] = []
     payload: dict[str, Any] = {
         "runbook": e.runbook.model_dump(),
+        "alert_logs": alert_logs,
         "current": current,
         "history": history,
     }
@@ -109,7 +111,7 @@ def build_context(
     entries = []
     for log in reversed(e.logs):
         entry = {"evidence_id": log.evidence_id, "message": ""}
-        current.append(entry)
+        alert_logs.append(entry)
         entries.append((entry, log))
         ids.append(log.evidence_id)
     if render()[1] > input_limit:
@@ -197,14 +199,20 @@ def review(
         log.evidence_id for log in evidence.logs if log.evidence_id in context.ids
     ] or [evidence.job.evidence_id]
     schema["properties"]["file_evidence_id"]["enum"] = [
-        f.evidence_id for f in evidence.file_checks
+        evidence.file_checks[-1].evidence_id
     ]
+    schema["properties"]["runbook_id"]["enum"] = [evidence.runbook.runbook_id]
     if evidence.runbook.runbook_id == "RB-04":
         # Ledger reconciliation is a read-only runbook with two possible outcomes.
         schema["properties"]["recommendation"]["enum"] = ["resolved", "escalate"]
         schema["properties"]["recommendation"]["description"] = (
             "Choose resolved when the job succeeded and the ledger, settled count "
             "and total agree. Choose escalate for a discrepancy."
+        )
+    else:
+        action = RUNBOOK_ACTIONS.get(evidence.runbook.runbook_id)
+        schema["properties"]["recommendation"]["enum"] = (
+            [action, "escalate"] if action else ["escalate"]
         )
     if context.history:
         schema["properties"]["prior_run_ids"]["items"]["enum"] = [

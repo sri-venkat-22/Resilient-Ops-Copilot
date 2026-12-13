@@ -83,6 +83,11 @@ def test_only_one_repair_then_check_fallback_and_replay(
     assert calls[0]["messages"] == calls[2]["messages"]
     assert "json_invalid" in calls[1]["messages"][0]["content"]
     assert all(c["num_retries"] == 0 for c in calls)
+    for call in calls:
+        fields = call["response_format"]["json_schema"]["schema"]["properties"]
+        assert fields["file_evidence_id"]["enum"] == ["file-02"]
+        assert fields["runbook_id"]["enum"] == ["RB-07"]
+        assert fields["recommendation"]["enum"] == ["rerun_job", "escalate"]
     with open_db(tmp_path / "app.db") as db:
         replay = model_recovery.diagnose(
             db,
@@ -115,6 +120,17 @@ def test_no_healing_and_semantic_validation(
     for run in (disabled, semantic):
         assert run["status"] == "escalated" and run["proposal"] is None
         assert run["snapshot"]["receipts"] == []
+
+
+def test_primary_only_ignores_unused_fallback(
+    provider: Mock,
+    run_case: Callable[..., dict[str, Any]],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("FALLBACK_MODEL", PRIMARY)
+    provider.return_value = response(VALID.model_dump_json())
+    assert run_case(False)["status"] == "awaiting_approval"
+    assert provider.call_count == 1
 
 
 def test_persistent_cooldown_probe_and_reset(
