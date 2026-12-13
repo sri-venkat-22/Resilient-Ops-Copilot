@@ -39,7 +39,7 @@
         <button class="primary" name="choice" value="approve">Approve {{ 'rerun' if p.action.tool=='rerun_job' else 'action' }}</button><button name="choice" value="reject">Reject</button>
     </form>
 {% elif run.status=="awaiting_approval" %}<p>An operator must decide this proposal.</p>
-{% else %}<p>{{ run.summary }}</p><strong>{{ '{:,}'.format(snapshot.settlement.settled) }} / {{ '{:,}'.format(snapshot.settlement.total) }}</strong> trades settled
+{% else %}<p>{{ run.summary }}</p>{% if snapshot.settlement %}<strong>{{ '{:,}'.format(snapshot.settlement.settled) }} / {{ '{:,}'.format(snapshot.settlement.total) }}</strong> trades settled{% else %}<p>Current settlement counts unavailable.</p>{% endif %}
     <p>{{ snapshot.receipts|length }} execution {{ 'receipt' if snapshot.receipts|length==1 else 'receipts' }}</p>
     {% for e in events if e.event=='decision' %}<p>{{ 'Approved' if e.data.choice=='approve' else 'Rejected' }} by {{ e.data.operator }}<br><small>{{ e.at }} UTC</small></p>{% endfor %}
 {% if run.status in ["approved","verifying"] %}<a href="/runs/{{ run.run_id }}">Refresh outcome</a>{% endif %}{% endif %}</aside></div>

@@ -111,8 +111,8 @@ def create_app(db_path: Path) -> FastAPI:
             rows = db.execute("""SELECT r.id,r.scenario_id,
                 CASE WHEN r.status='awaiting_approval' AND c.proposal_id IS NOT NULL THEN 'verifying'
                      WHEN r.status='awaiting_approval' AND d.choice='approve' THEN 'approved'
-                     ELSE r.status END AS status, json_extract(s.state_json,'$.job_id') AS job
-                FROM runs r JOIN resources s ON s.run_id=r.id AND s.kind='job' LEFT JOIN decisions d ON d.proposal_id=r.proposal_id
+                     ELSE r.status END AS status, coalesce(json_extract(s.state_json,'$.job_id'),'Job unavailable') AS job
+                FROM runs r LEFT JOIN resources s ON s.run_id=r.id AND s.kind='job' LEFT JOIN decisions d ON d.proposal_id=r.proposal_id
                 LEFT JOIN receipts c ON c.proposal_id=r.proposal_id ORDER BY r.rowid DESC""").fetchall()
         return render(request, "index.html", user=user, runs=rows)
 

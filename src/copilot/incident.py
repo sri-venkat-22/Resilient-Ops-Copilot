@@ -65,7 +65,21 @@ def _store_resources(
     job_json: str,
     settlement_json: str,
     file_json: str,
+    *,
+    existing: bool = False,
 ) -> None:
+    if existing:
+        # Persist a simulated file arrival only while the initial reading is current.
+        # Jobs, batches and operator-updated readings belong to the live world.
+        db.execute(
+            """UPDATE resources SET state_json=?, version=version+1
+               WHERE run_id=? AND kind='file' AND version=1
+               AND json_extract(state_json,'$.evidence_id')='file-00'
+               AND json_extract(state_json,'$.name')=json_extract(?,'$.name')
+               AND state_json<>?""",
+            (file_json, run_id, file_json, file_json),
+        )
+        return
     file_state = json.loads(file_json)
     file_id = (
         str(file_state.get("name") or file_state.get("evidence_id") or "unknown")
@@ -82,10 +96,7 @@ def _store_resources(
         ("file", "file:" + file_id, file_json),
     ]
     db.executemany(
-        """INSERT INTO resources(run_id,resource_id,kind,state_json) VALUES (?,?,?,?)
-           ON CONFLICT(run_id,resource_id) DO UPDATE SET state_json=excluded.state_json, version=resources.version+1
-           WHERE resources.kind='file' AND resources.version=1
-             AND json_extract(resources.state_json,'$.evidence_id')='file-00' AND state_json<>excluded.state_json""",
+        "INSERT INTO resources(run_id,resource_id,kind,state_json) VALUES (?,?,?,?)",
         [(run_id, resource_id, kind, state) for kind, resource_id, state in states],
     )
 
@@ -193,6 +204,7 @@ def save_read_escalation(
                     "present": False,
                 }
             ),
+            existing=bool(updated),
         )
         _save_read_events(db, run_id, scenario, events)
         _event(db, run_id, "escalated", {"summary": reason, "proposal_id": None})
@@ -232,8 +244,13 @@ def save_investigation(
                 "Model recommendation differs from the verified runbook prerequisites."
             )
         else:
-            diagnosis = diagnosis.model_copy(update={"summary": review.summary})
+            summary = review.summary
+            if diagnosis.status == "escalated":
+                summary = f"{summary} {diagnosis.summary}"
+            diagnosis = diagnosis.model_copy(update={"summary": summary})
     if review_error is not None:
+        if diagnosis.status == "escalated":
+            review_error = f"{review_error} {diagnosis.summary}"
         diagnosis = Diagnosis(
             status="escalated", summary="Model diagnosis withheld. " + review_error
         )
@@ -294,8 +311,9 @@ def save_investigation(
             state.job.model_dump_json(),
             state.settlement.model_dump_json(),
             state.file.model_dump_json(),
+            existing=bool(updated),
         )
-        if state.control is not None:
+        if not updated and state.control is not None:
             db.execute(
                 "INSERT OR IGNORE INTO resources(run_id,resource_id,kind,state_json) VALUES (?,?,?,?)",
                 (
@@ -305,19 +323,23 @@ def save_investigation(
                     state.control.model_dump_json(),
                 ),
             )
-        if (
-            status == "resolved"
-            and diagnose(evidence.runbook.runbook_id, live_resources(db, run_id)).status
-            != "resolved"
-        ):
-            status, summary = (
-                "escalated",
-                "Live job and ledger no longer confirm settlement.",
-            )
-            db.execute(
-                "UPDATE runs SET status=?,summary=? WHERE id=?",
-                (status, summary, run_id),
-            )
+        if status == "resolved":
+            try:
+                live = live_resources(db, run_id)
+                confirmed = (
+                    diagnose(evidence.runbook.runbook_id, live).status == "resolved"
+                )
+            except (KeyError, ValidationError):
+                confirmed = False
+            if not confirmed:
+                status, summary = (
+                    "escalated",
+                    "Live job and ledger no longer confirm settlement.",
+                )
+                db.execute(
+                    "UPDATE runs SET status=?,summary=? WHERE id=?",
+                    (status, summary, run_id),
+                )
         if read_events is None:  # A checkpoint from before per-attempt tracing.
             for event, data in evidence.events(scenario):
                 _event(db, run_id, event, data)
@@ -391,7 +413,7 @@ def live_resources(db: sqlite3.Connection, run_id: str) -> Preconditions:
     )
 
 
-def _snapshot(db: sqlite3.Connection, run: sqlite3.Row) -> ObservedOutcome:
+def _snapshot(db: sqlite3.Connection, run: sqlite3.Row) -> dict[str, object]:
     resources = {
         row["kind"]: row["state_json"]
         for row in db.execute(
@@ -402,19 +424,26 @@ def _snapshot(db: sqlite3.Connection, run: sqlite3.Row) -> ObservedOutcome:
     rows = db.execute(
         "SELECT * FROM receipts WHERE proposal_id=?", (run["proposal_id"],)
     )
-    return ObservedOutcome(
-        scenario_id=run["scenario_id"],
-        fixture_version=run["fixture_version"],
-        job=Job.model_validate_json(resources["job"]),
-        settlement=Settlement.model_validate_json(resources["settlement"]),
-        receipts=[
-            Receipt(
-                proposal_id=row["proposal_id"],
-                action=Action.model_validate_json(row["action_json"]),
-            )
+
+    def reading(kind: str, schema: type[Record]) -> dict[str, object] | None:
+        try:
+            return schema.model_validate_json(resources[kind]).model_dump()
+        except (KeyError, ValidationError):
+            return None
+
+    return {
+        "scenario_id": run["scenario_id"],
+        "fixture_version": run["fixture_version"],
+        "job": reading("job", Job),
+        "settlement": reading("settlement", Settlement),
+        "receipts": [
+            {
+                "proposal_id": row["proposal_id"],
+                "action": json.loads(row["action_json"]),
+            }
             for row in rows
         ],
-    )
+    }
 
 
 def _reviewed_proposal(
@@ -444,7 +473,7 @@ def _reviewed_proposal(
     return proposal
 
 
-def _finish(db: sqlite3.Connection, run_id: str, status: str, summary: str) -> None:
+def finish_run(db: sqlite3.Connection, run_id: str, status: str, summary: str) -> None:
     db.execute(
         """UPDATE runs SET status=?,summary=?,
            updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?""",
@@ -459,7 +488,7 @@ def expire_investigation(db: sqlite3.Connection, rid: str) -> None:
         db.execute("BEGIN IMMEDIATE")
         row = get_run(db, rid)
         if row["status"] in ("queued", "investigating"):
-            _finish(
+            finish_run(
                 db,
                 rid,
                 "escalated",
@@ -499,7 +528,7 @@ def execute_approved(
         try:
             state = live_resources(db, run_id)
         except (KeyError, ValidationError):
-            _finish(
+            finish_run(
                 db,
                 run_id,
                 "escalated",
@@ -549,7 +578,7 @@ def execute_approved(
                     {"proposal_id": revised.digest, "summary": updated.summary},
                 )
                 return None
-            _finish(
+            finish_run(
                 db,
                 run_id,
                 "escalated",
@@ -557,7 +586,7 @@ def execute_approved(
             )
             return None
         if diagnose(proposal.runbook_id, state).action != proposal.action:
-            _finish(
+            finish_run(
                 db,
                 run_id,
                 "escalated",
@@ -639,9 +668,9 @@ def verify(db: sqlite3.Connection, run_id: str, proposal_id: str) -> None:
             (run_id,),
         )
         try:
-            observed = _snapshot(db, run)
-        except (KeyError, ValidationError):
-            _finish(
+            observed = ObservedOutcome.model_validate(_snapshot(db, run))
+        except ValidationError:
+            finish_run(
                 db,
                 run_id,
                 "escalated",
@@ -661,14 +690,14 @@ def verify(db: sqlite3.Connection, run_id: str, proposal_id: str) -> None:
             and observed.settlement.settled == observed.settlement.total == expected
             and observed.receipts == [Receipt(proposal_id=proposal_id, action=action)]
         ):
-            _finish(
+            finish_run(
                 db,
                 run_id,
                 "resolved",
                 f"Verified all {expected:,} trades settled after one approved {action.tool} action.",
             )
         else:
-            _finish(
+            finish_run(
                 db,
                 run_id,
                 "escalated",
@@ -741,7 +770,7 @@ def record_decision(
                 (run_id,),
             )
         if choice == "reject":
-            _finish(
+            finish_run(
                 db,
                 run_id,
                 "rejected",
@@ -792,7 +821,7 @@ def report(db: sqlite3.Connection, run_id: str) -> dict[str, object]:
             "proposal": json.loads(run["proposal_json"])
             if run["proposal_json"]
             else None,
-            "snapshot": _snapshot(db, run).model_dump(),
+            "snapshot": _snapshot(db, run),
             "events": [
                 {
                     "event": row["event"],

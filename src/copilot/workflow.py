@@ -13,6 +13,7 @@ from langchain_core.runnables import RunnableConfig
 from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
+from pydantic import ValidationError
 
 from . import incident, model, model_recovery
 from .incident import Choice, report
@@ -59,7 +60,7 @@ def build_graph(
         # A saved Week 1 proposal can enter the graph at its existing review point.
         run_id = state["run_id"]
         existing = db.execute(
-            "SELECT status FROM runs WHERE id=?", (run_id,)
+            "SELECT status,config_json FROM runs WHERE id=?", (run_id,)
         ).fetchone()
         if existing and existing["status"] not in ("queued", "investigating"):
             return {}
@@ -71,11 +72,36 @@ def build_graph(
                     "UPDATE runs SET status='investigating',updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?",
                     (run_id,),
                 )
-                if not db.execute(
-                    "SELECT 1 FROM resources WHERE run_id=?", (run_id,)
-                ).fetchone():
+                # Older queued records may predate resource creation at enqueue.
+                if (
+                    existing["config_json"] is None
+                    and not db.execute(
+                        "SELECT 1 FROM resources WHERE run_id=?", (run_id,)
+                    ).fetchone()
+                ):
                     incident.store_fixture(db, run_id, scenario)
-                live = incident.live_resources(db, run_id)
+                try:
+                    live = incident.live_resources(db, run_id)
+                except (KeyError, ValidationError):
+                    incident.finish_run(
+                        db,
+                        run_id,
+                        "escalated",
+                        "A required live resource is missing or invalid.",
+                    )
+                    return {}
+                if (
+                    live.job.job_id != scenario.job.job_id
+                    or live.settlement.job_id != scenario.job.job_id
+                    or live.file.name != scenario.file_name
+                ):
+                    incident.finish_run(
+                        db,
+                        run_id,
+                        "escalated",
+                        "The live resources do not match the incident job and input file.",
+                    )
+                    return {}
             scenario = scenario.model_copy(
                 update={
                     "job": live.job,

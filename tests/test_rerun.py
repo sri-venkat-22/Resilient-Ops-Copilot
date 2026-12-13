@@ -1,23 +1,15 @@
-import json
 import sqlite3
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from typing import Any
 
 import pytest
 
 from copilot.db import open_db
 from copilot.operations.fixtures import load_scenario
-from copilot.workflow import decide, report, start, work
+from copilot.workflow import decide, enqueue, report, start, work
 from evaluation.grader import ObservedOutcome, grade
-
-
-def cli(db: Path, *args: str) -> dict[str, Any]:
-    output: dict[str, Any] = json.loads(
-        subprocess.check_output(["copilot", "--db", str(db), *args], text=True)
-    )
-    return output
+from evaluation.runner import cli
 
 
 def test_approved_rerun_survives_concurrent_replay(tmp_path: Path) -> None:
@@ -126,3 +118,32 @@ def test_absent_file_has_no_proposal(tmp_path: Path) -> None:
         result = report(db, start(db, scenario))
     assert result["status"] == "escalated"
     assert result["proposal_id"] is None
+
+
+@pytest.mark.parametrize("stage", ["queued", "review", "verification"])
+def test_unavailable_batch_escalates_with_readable_report(
+    tmp_path: Path, stage: str
+) -> None:
+    from copilot.incident import execute_approved
+
+    path = tmp_path / "app.db"
+    with open_db(path) as db:
+        rid = enqueue(db, load_scenario("SC-01"))
+        if stage != "queued":
+            work(db, rid)
+            pid = str(report(db, rid)["proposal_id"])
+            decide(db, rid, pid, "approve", "test", defer=True)
+            if stage == "verification":
+                execute_approved(db, rid, pid)
+        with db:
+            db.execute(
+                "DELETE FROM resources WHERE run_id=? AND kind='settlement'", (rid,)
+            )
+        work(db, rid)
+        assert db.execute(
+            "SELECT finished FROM workflow_requests WHERE run_id=?", (rid,)
+        ).fetchone()[0]
+    result = cli(path, "show", rid)
+    assert result["status"] == "escalated"
+    assert result["snapshot"]["settlement"] is None
+    assert len(result["snapshot"]["receipts"]) == int(stage == "verification")
