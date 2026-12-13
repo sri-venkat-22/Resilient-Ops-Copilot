@@ -8,6 +8,7 @@ from typing import Any
 
 import httpx
 
+from .trace_export import phoenix_headers
 from .tracing import trace_id
 
 
@@ -50,6 +51,7 @@ def snapshot(db: sqlite3.Connection, path: Path) -> dict[str, Any]:
                 page = httpx.get(
                     endpoint.rstrip("/") + "/v1/projects/settlement-copilot/traces",
                     params=params,
+                    headers=phoenix_headers(),
                     timeout=10,
                 )
                 page.raise_for_status()

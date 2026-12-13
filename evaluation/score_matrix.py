@@ -10,6 +10,7 @@ from typing import Any
 import httpx
 
 from copilot.operations.fixtures import scenario_ids
+from copilot.trace_export import phoenix_headers
 from copilot.tracing import trace_id
 from evaluation.matrix import BATCHES, save
 
@@ -21,6 +22,7 @@ def archive(folder: Path, output: Path, endpoint: str) -> None:
         response = httpx.get(
             endpoint.rstrip("/") + "/v1/projects/settlement-copilot/traces",
             params=params,
+            headers=phoenix_headers(),
             timeout=45,
         )
         response.raise_for_status()

@@ -20,6 +20,11 @@ from opentelemetry.sdk.trace.export import SpanExporter, SpanExportResult
 log = logging.getLogger(__name__)
 
 
+def phoenix_headers() -> dict[str, str]:
+    key = os.getenv("PHOENIX_API_KEY")
+    return {"Authorization": f"Bearer {key}"} if key else {}
+
+
 class BufferedTraceExporter(SpanExporter):
     def __init__(self, endpoint: str, root: Path) -> None:
         self.url = endpoint.rstrip("/") + "/v1/traces"
@@ -46,7 +51,10 @@ class BufferedTraceExporter(SpanExporter):
                         response = client.post(
                             self.url,
                             content=path.read_bytes(),
-                            headers={"Content-Type": "application/x-protobuf"},
+                            headers={
+                                "Content-Type": "application/x-protobuf",
+                                **phoenix_headers(),
+                            },
                         )
                         response.raise_for_status()
                         ack = ExportTraceServiceResponse.FromString(response.content)
