@@ -17,3 +17,4 @@ var/
 *.safetensors
 .DS_Store
 *.worker.lock
+.idea/
