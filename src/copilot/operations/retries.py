@@ -10,6 +10,7 @@ from typing import TypedDict, TypeVar
 from pydantic import Field
 from pydantic_core import to_jsonable_python
 
+from ..telemetry import active_span, emit, option
 from ..tracing import span
 from .fixtures import Record
 from .registry import TOOLS
@@ -46,6 +47,10 @@ class ReadEvent(TypedDict):
     data: object
 
 
+class TemporaryFailure(Exception):
+    """Transient unavailability of a simulated read."""
+
+
 class ReadExhausted(Exception):
     """A required observation could not be obtained within the attempt budget."""
 
@@ -72,8 +77,21 @@ class ReadSession:
             key = json.dumps([self.policy.seed, self.scenario_id, name, call, attempt])
             sample = int.from_bytes(hashlib.sha256(key.encode()).digest()[:8], "big")
             detail = {"tool": name, "call": call, "attempt": attempt}
+            started = time.monotonic()
+            tool_span = None
             try:
                 with span(name, "TOOL", attempt=attempt, call=call):
+                    tool_span = active_span()
+                    emit("tool_started", **detail, argument=argument)
+                    started = time.monotonic()
+                    if (
+                        option("fault") in ("timeout", "temporary")
+                        and name == "get_job_status"
+                        and attempt == 1
+                    ):
+                        if option("fault") == "temporary":
+                            raise TemporaryFailure("Temporary tool unavailable")
+                        raise TimeoutError("Injected tool timeout")
                     if sample < self.policy.fault_rate * (1 << 64):
                         raise TimeoutError("injected tool timeout")
                     started = time.monotonic()
@@ -81,18 +99,29 @@ class ReadSession:
                     if time.monotonic() - started > spec.timeout_seconds:
                         raise TimeoutError(f"{name} exceeded its timeout")
                     spec.output_schema.model_validate(value)
-            except TimeoutError as exc:
+            except (TimeoutError, TemporaryFailure) as exc:
+                outcome = "timeout" if isinstance(exc, TimeoutError) else "temporary"
                 delay = BACKOFF[attempt - 1] if attempt < limit else 0.0
                 self.events.append(
                     {
                         "event": "tool_attempt",
                         "data": {
                             **detail,
-                            "outcome": "timeout",
+                            "outcome": outcome,
                             "error": str(exc),
                             "retry_delay_s": delay,
                         },
                     }
+                )
+                emit(
+                    "tool_completed",
+                    span_id=tool_span,
+                    **detail,
+                    argument=argument,
+                    outcome=outcome,
+                    error=str(exc),
+                    retry_delay_s=delay,
+                    duration_ms=(time.monotonic() - started) * 1000,
                 )
                 if attempt == limit:
                     raise ReadExhausted(
@@ -100,6 +129,15 @@ class ReadSession:
                     ) from exc
                 time.sleep(delay)
             else:
+                emit(
+                    "tool_completed",
+                    span_id=tool_span,
+                    **detail,
+                    argument=argument,
+                    outcome="ok",
+                    output=to_jsonable_python(value),
+                    duration_ms=(time.monotonic() - started) * 1000,
+                )
                 self.events.append(
                     {"event": "tool_attempt", "data": {**detail, "outcome": "ok"}}
                 )

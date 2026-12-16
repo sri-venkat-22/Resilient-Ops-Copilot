@@ -160,6 +160,20 @@ def retrieve(
     distances = matches["distances"]
     if distances is None:
         raise ValueError("Missing incident similarity scores")
+    from .telemetry import emit
+
+    emit(
+        "memory_results",
+        runbook=book,
+        matches=[
+            {
+                **by_id[rid].model_dump(),
+                "similarity": 1 - distance,
+                "eligible": distance < 0.65,
+            }
+            for rid, distance in zip(matches["ids"][0], distances[0], strict=True)
+        ],
+    )
     return [
         by_id[rid]
         for rid, distance in zip(matches["ids"][0], distances[0], strict=True)

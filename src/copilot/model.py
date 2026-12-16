@@ -9,6 +9,7 @@ import httpx
 from opentelemetry import trace
 from pydantic import ValidationError
 
+from . import telemetry
 from .memory import Prior, retrieve
 from .operations.diagnosis import RUNBOOK_ACTIONS, ledger_confirms_completion
 from .operations.fixtures import FileObservation, Job, Record, Settlement
@@ -220,28 +221,49 @@ def review(
         ]
     else:
         schema["properties"]["prior_run_ids"]["maxItems"] = 0
-    response = litellm.completion(
-        model="ollama_chat/" + model,
-        api_base=base,
-        messages=[
-            {"role": "system", "content": prompt.system},
-            {"role": "user", "content": context.content},
-        ],
-        temperature=0,
-        seed=19,
-        num_ctx=window,
-        max_tokens=OUTPUT_LIMIT,
-        timeout=timeout,
-        num_retries=0,
-        response_format={
-            "type": "json_schema",
-            "json_schema": {
-                "name": "diagnosis",
-                "schema": schema,
-            },
-        },
-        stream=False,
+    telemetry.emit(
+        "prompt_context",
+        stage=telemetry.attempt(),
+        included=[p.run_id for p in context.history],
+        bound=context.bound,
+        input_limit=input_limit,
     )
+    telemetry.capture(
+        system_prompt=prompt.system,
+        user_prompt=context.content,
+        prompt_hash=prompt.digest,
+        schema=schema,
+        memory=[p.model_dump() for p in context.history],
+        input_limit=input_limit,
+        preflight_bound=context.bound,
+    )
+    if telemetry.option("fault") == "malformed" and telemetry.attempt() == "primary":
+        telemetry.capture(raw_response='{"invalid":', injected=True)
+        raise MalformedFindings("Injected invalid JSON")
+    with telemetry.transport(timeout) as transport:
+        response = litellm.completion(
+            model="ollama_chat/" + model,
+            api_base=base,
+            messages=[
+                {"role": "system", "content": prompt.system},
+                {"role": "user", "content": context.content},
+            ],
+            temperature=0,
+            seed=19,
+            num_ctx=window,
+            max_tokens=OUTPUT_LIMIT,
+            timeout=timeout,
+            num_retries=0,
+            response_format={
+                "type": "json_schema",
+                "json_schema": {
+                    "name": "diagnosis",
+                    "schema": schema,
+                },
+            },
+            stream=False,
+            **transport,
+        )
     active_span = trace.get_current_span()
     for field, key in (
         ("prompt_tokens", "prompt"),
@@ -252,6 +274,12 @@ def review(
         if isinstance(count, int):
             active_span.set_attribute("llm.token_count." + key, count)
     tokens = response.usage.prompt_tokens
+    telemetry.emit(
+        "model_usage",
+        stage=telemetry.attempt(),
+        input_tokens=tokens,
+        output_tokens=getattr(response.usage, "completion_tokens", 0),
+    )
     if not isinstance(tokens, int) or not 0 < tokens <= context.bound <= input_limit:
         raise ValueError("Invalid or over-budget Ollama prompt usage")
     content = response.choices[0].message.content if response.choices else None
@@ -265,6 +293,8 @@ def review(
             (key for key in Findings.model_fields if (key,) == issue["loc"]), "response"
         )
         raise MalformedFindings(f"{field} ({issue['type']})") from exc
+    telemetry.emit("schema_validated", stage=telemetry.attempt())
+    telemetry.capture(parsed_findings=findings.model_dump())
     validate_findings(findings, context, evidence)
     # Resolve the model's selected citations against the current incident. Prior
     # outcomes cannot supply a completion status for a pending proposal.

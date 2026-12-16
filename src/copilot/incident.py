@@ -3,11 +3,13 @@
 import hashlib
 import json
 import sqlite3
+import time
 from typing import Literal
 from uuid import uuid4
 
 from pydantic import ValidationError
 
+from . import telemetry
 from .db import local_actor
 from .model import ModelReview
 from .operations.diagnosis import Diagnosis, Preconditions, diagnose
@@ -17,7 +19,7 @@ from .operations.outcome import Action, ObservedOutcome, Receipt
 from .operations.registry import validate_action
 from .operations.retries import ReadEvent
 from .prompt import Prompt
-from .tracing import trace_id
+from .tracing import span, trace_id
 
 
 class Proposal(Record):
@@ -153,7 +155,9 @@ def _run_config(db: sqlite3.Connection, run_id: str) -> str | None:
     model_row = db.execute(
         "SELECT model FROM diagnosis_requests WHERE run_id=?", (run_id,)
     ).fetchone()
+    saved = db.execute("SELECT config_json FROM runs WHERE id=?", (run_id,)).fetchone()
     config = {
+        **(json.loads(saved[0] or "{}") if saved else {}),
         **json.loads(settings["policy_json"]),
         "prompt_version": prompt.version,
         "prompt_sha256": prompt.digest,
@@ -352,6 +356,23 @@ def save_investigation(
             _event(db, run_id, "model_attempt", dict(attempt))
         if review is not None:
             _event(db, run_id, "model_diagnosis", review.model_dump())
+            # Link the independent runbook check even if the worker resumed
+            # between diagnosis and proposal creation.
+            db.execute(
+                """UPDATE llm_exchanges SET payload=json_set(payload,'$.runbook_validation',json(?))
+                WHERE run_id=? AND stage IN (SELECT stage FROM model_attempts WHERE run_id=? AND outcome='ok')""",
+                (
+                    json.dumps(
+                        {
+                            "passed": review_error is None,
+                            "reason": review_error,
+                            "runbook": scenario.runbook_id,
+                        }
+                    ),
+                    run_id,
+                    run_id,
+                ),
+            )
         if review_error is not None:
             _event(db, run_id, "diagnosis_error", {"reason": review_error})
         _event(
@@ -535,6 +556,11 @@ def execute_approved(
                 "A required live resource is missing or invalid.",
             )
             return None
+        telemetry.emit(
+            "prerequisites_checked",
+            passed=state == proposal.requires,
+            proposal_id=proposal_id,
+        )
         if state != proposal.requires:
             _event(db, run_id, "prerequisites_changed", state.model_dump())
             updated = diagnose(proposal.runbook_id, state)
@@ -598,7 +624,26 @@ def execute_approved(
                updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?""",
             (run_id,),
         )
-        result = _commit_action(db, run_id, proposal, state)
+        # Record the write and its measurement in the receipt transaction.
+        # A replay returns the receipt above without emitting another tool call.
+        with span(proposal.action.tool, "TOOL", attempt=1):
+            started = time.monotonic()
+            result = _commit_action(db, run_id, proposal, state)
+            audit: dict[str, object] = {
+                "proposal_id": proposal.digest,
+                **proposal.action.args,
+            }
+            if telemetry.option("console"):
+                audit.update(
+                    tool=proposal.action.tool,
+                    argument=proposal.action.args,
+                    output=result,
+                    attempt=1,
+                    outcome="ok",
+                    duration_ms=(time.monotonic() - started) * 1000,
+                    span_id=telemetry.active_span(),
+                )
+            _event(db, run_id, proposal.action.tool, audit)
         db.execute(
             "UPDATE runs SET status='verifying', updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?",
             (run_id,),
@@ -619,6 +664,8 @@ def _commit_action(
         updates["execution_route"] = action.args["route"]
     job = state.job.model_copy(update=updates)
     posted = state.settlement.total - previously_committed
+    if telemetry.option("fault") == "incomplete":
+        posted = max(0, posted - 1)
     batch = state.settlement.model_copy(
         update={
             "settled": state.settlement.settled + posted,
@@ -645,12 +692,6 @@ def _commit_action(
             proposal.action.model_dump_json(),
             json.dumps(result, sort_keys=True),
         ),
-    )
-    _event(
-        db,
-        run_id,
-        action.tool,
-        {"proposal_id": proposal.digest, **proposal.action.args},
     )
     return result
 

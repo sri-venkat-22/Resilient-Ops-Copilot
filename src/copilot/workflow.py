@@ -6,7 +6,7 @@ import json
 import os
 import sqlite3
 from pathlib import Path
-from typing import Literal, TypedDict
+from typing import Any, Literal, TypedDict
 from uuid import uuid4
 
 from langchain_core.runnables import RunnableConfig
@@ -15,7 +15,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 from pydantic import ValidationError
 
-from . import incident, model, model_recovery
+from . import incident, model, model_recovery, telemetry
 from .incident import Choice, report
 from .operations.fixtures import Scenario
 from .operations.investigation import Investigation, investigate
@@ -115,6 +115,8 @@ def build_graph(
             "SELECT policy_json FROM run_settings WHERE run_id=?", (run_id,)
         ).fetchone()
         policy = FaultPolicy.from_saved(settings[0]) if settings else FaultPolicy()
+        if telemetry.option("fault") == "missing":
+            scenario = scenario.model_copy(update={"file_arrives_on_check": None})
         session = ReadSession(scenario.scenario_id, policy)
         try:
             evidence = investigate(scenario, session, current_file)
@@ -214,8 +216,24 @@ def build_graph(
         run_id = state["run_id"]
         current = incident.get_run(db, run_id)
         if current["proposal_id"] == state["proposal_id"]:
+            if (
+                telemetry.option("fault") == "changed"
+                and current["status"] == "executing"
+            ):
+                with db:
+                    db.execute(
+                        """UPDATE resources SET state_json=json_set(state_json,'$.status','running'),version=version+1
+                             WHERE kind='job' AND run_id=? AND NOT EXISTS(SELECT 1 FROM receipts WHERE proposal_id=?)""",
+                        (run_id, state["proposal_id"]),
+                    )
             incident.execute_approved(db, run_id, state["proposal_id"])
         current = incident.get_run(db, run_id)
+        if current["status"] == "escalated":
+            return {
+                "step": "escalated",
+                "route": "done",
+                "verification_result": "escalated",
+            }
         if current["proposal_id"] != state["proposal_id"]:
             revised = incident.Proposal.model_validate_json(current["proposal_json"])
             return {
@@ -252,7 +270,7 @@ def build_graph(
     builder.add_conditional_edges(
         "execute",
         lambda state: state["route"],
-        {"review": "approval", "execute": "verify"},
+        {"review": "approval", "execute": "verify", "done": END},
     )
     builder.add_edge("verify", END)
     return builder.compile(checkpointer=saver, interrupt_before=["approval"])
@@ -309,39 +327,78 @@ def work(db: sqlite3.Connection, run_id: str | None = None) -> list[str]:
             saver.setup()
             graph = build_graph(db, saver)
             for rid in ids:
-                config: RunnableConfig = {"configurable": {"thread_id": rid}}
-                snapshot = graph.get_state(config)
-                durable = db.execute(
-                    """SELECT status,outcome FROM runs LEFT JOIN reports ON reports.run_id=runs.id
-                                        WHERE runs.id=?""",
-                    (rid,),
-                ).fetchone()
-                restart = False
-                if durable:
-                    # A terminal report may have committed ahead of its checkpoint.
-                    # A finished checkpoint may also predate a durable queued request.
-                    restart = (
-                        bool(snapshot.next) if durable["outcome"] else not snapshot.next
-                    )
-                if not snapshot.values or restart:
-                    graph.invoke({"run_id": rid}, config, durability="sync")
+                with telemetry.observe(db, rid):
+                    config: RunnableConfig = {"configurable": {"thread_id": rid}}
                     snapshot = graph.get_state(config)
-                while snapshot.next:
-                    if snapshot.next == ("approval",):
-                        has_decision = db.execute(
-                            "SELECT 1 FROM decisions WHERE proposal_id=?",
-                            (snapshot.values["proposal_id"],),
-                        ).fetchone()
-                        if not has_decision:
-                            break
-                    graph.invoke(None, config, durability="sync")
-                    snapshot = graph.get_state(config)
-                if not snapshot.next:
-                    with db:
-                        db.execute(
-                            "UPDATE workflow_requests SET finished=1 WHERE run_id=?",
-                            (rid,),
+                    durable = db.execute(
+                        """SELECT status,outcome FROM runs LEFT JOIN reports ON reports.run_id=runs.id
+                                            WHERE runs.id=?""",
+                        (rid,),
+                    ).fetchone()
+                    restart = False
+                    if durable:
+                        # A terminal report may have committed ahead of its checkpoint.
+                        # A finished checkpoint may also predate a durable queued request.
+                        restart = (
+                            bool(snapshot.next)
+                            and not (
+                                durable["status"] == "rejected"
+                                and snapshot.next == ("approval",)
+                            )
+                            if durable["outcome"]
+                            else not snapshot.next
                         )
+
+                    def checkpoint(snapshot: Any) -> None:
+                        telemetry.emit(
+                            "checkpoint",
+                            checkpoint_id=(
+                                snapshot.config.get("configurable") or {}
+                            ).get("checkpoint_id"),
+                            next=list(snapshot.next),
+                        )
+
+                    resume = bool(snapshot.values and snapshot.next and not restart)
+                    if not snapshot.values or restart:
+                        interrupt = (
+                            telemetry.option("fault") == "interrupt"
+                            and not snapshot.values
+                        )
+                        graph.invoke(
+                            {"run_id": rid},
+                            config,
+                            durability="sync",
+                            interrupt_after=["investigate"] if interrupt else None,
+                        )
+                        snapshot = graph.get_state(config)
+                        checkpoint(snapshot)
+                        if interrupt and snapshot.next:
+                            telemetry.emit(
+                                "worker_interrupted", next=list(snapshot.next)
+                            )
+                            continue
+                    while snapshot.next:
+                        if snapshot.next == ("approval",):
+                            has_decision = db.execute(
+                                "SELECT 1 FROM decisions WHERE proposal_id=?",
+                                (snapshot.values["proposal_id"],),
+                            ).fetchone()
+                            if not has_decision:
+                                break
+                        if resume:
+                            telemetry.emit(
+                                "checkpoint_resumed", next=list(snapshot.next)
+                            )
+                            resume = False
+                        graph.invoke(None, config, durability="sync")
+                        snapshot = graph.get_state(config)
+                        checkpoint(snapshot)
+                    if not snapshot.next:
+                        with db:
+                            db.execute(
+                                "UPDATE workflow_requests SET finished=1 WHERE run_id=?",
+                                (rid,),
+                            )
         return ids
 
 
@@ -359,6 +416,7 @@ def enqueue(
     creator_id: str | None = None,
     request_key: str | None = None,
     queue_limit: int = 20,
+    options: dict[str, Any] | None = None,
 ) -> str:
     prompt = load_prompt(prompt_version, scenario.runbook_id)
     policy = policy or FaultPolicy()
@@ -368,6 +426,9 @@ def enqueue(
         "prompt_version": prompt_version,
         **policy.model_dump(),
     }
+    if options:
+        inputs["options"] = options
+        inputs["model"] = ollama_model
     if policy.read_attempts == DEFAULT_READ_ATTEMPTS:
         # Retain the request identity of callers using the server defaults.
         del inputs["read_attempts"]
@@ -420,6 +481,7 @@ def enqueue(
                         "prompt_version": prompt.version,
                         "prompt_sha256": prompt.digest,
                         "model": ollama_model,
+                        **(options or {}),
                     },
                     sort_keys=True,
                 ),

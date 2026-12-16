@@ -7,7 +7,7 @@ import time
 
 import httpx
 
-from . import model
+from . import model, telemetry
 from .memory import retrieve
 from .operations.investigation import Investigation
 from .prompt import Prompt, load_prompt
@@ -39,6 +39,12 @@ def _reserve(
             if prior["outcome"] == "started":
                 db.execute(
                     "UPDATE model_attempts SET outcome='interrupted',detail='Worker stopped during inference' WHERE run_id=? AND stage=?",
+                    (run_id, stage),
+                )
+                db.execute(
+                    """UPDATE llm_exchanges SET payload=json_set(payload,
+                       '$.validation_status','interrupted','$.error_message','Worker stopped during inference')
+                       WHERE run_id=? AND stage=?""",
                     (run_id, stage),
                 )
         else:
@@ -172,14 +178,28 @@ def diagnose(
     deadline = time.monotonic() + TOTAL_TIMEOUT - elapsed
     base = os.environ.get("OLLAMA_BASE_URL", "http://127.0.0.1:11434").rstrip("/")
     endpoint = hashlib.sha256(base.encode()).hexdigest()
-    with span("retrieve verified history", "RETRIEVER"):
-        priors = retrieve(db, run_id, evidence, base)
+    with (
+        span("retrieve verified history", "RETRIEVER"),
+        telemetry.measure("memory", enabled=telemetry.option("memory", True)) as result,
+    ):
+        priors = (
+            retrieve(db, run_id, evidence, base)
+            if telemetry.option("memory", True)
+            else []
+        )
+        result["retrieved"] = len(priors)
     errors: list[str] = []
     outcome, detail = "", ""
     stages = [("primary", primary)]
     if healing:
         stages.extend(
-            [("repair", primary), ("fallback", model.fallback_model(primary))]
+            [
+                ("repair", primary),
+                (
+                    "fallback",
+                    telemetry.option("fallback") or model.fallback_model(primary),
+                ),
+            ]
         )
     for stage, name in stages:
         if stage == "repair" and outcome != "malformed":
@@ -197,20 +217,67 @@ def diagnose(
                     "system": f"{prompt.system}\n{instruction}\nSchema error: {detail}."
                 }
             )
-        row = _reserve(db, run_id, stage, name, endpoint, healing)
+        # Targeted faults must neither open nor reset a real provider circuit.
+        injected = stage == "primary" and telemetry.option("fault") in (
+            "unavailable",
+            "malformed",
+        )
+        row = _reserve(db, run_id, stage, name, endpoint, healing and not injected)
         outcome, detail = row["outcome"], row["detail"]
+        model_span = None
         if outcome == "started":
+            started = time.monotonic()
             try:
                 with span("model." + stage, "LLM", model=name):
+                    model_span = telemetry.active_span()
+                    telemetry.begin_attempt(stage, name)
+                    telemetry.capture(span_id=model_span)
+                    if (
+                        stage == "primary"
+                        and telemetry.option("fault") == "unavailable"
+                    ):
+                        telemetry.capture(injected=True)
+                        raise ConnectionError("Injected primary outage")
                     review = model.review(
                         db, run_id, name, evidence, selected_prompt, priors, timeout
                     )
             except Exception as exc:  # noqa: BLE001 -- classify a single provider call
                 outcome, detail = _failure(exc)
-                _finish(db, row, endpoint, outcome, detail)
+                _finish(
+                    db,
+                    row,
+                    endpoint,
+                    outcome,
+                    detail,
+                )
+                telemetry.capture(
+                    validation_status=outcome,
+                    error_message=detail,
+                    latency_ms=(time.monotonic() - started) * 1000,
+                )
             else:
                 _finish(db, row, endpoint, "ok", "", review)
+                latency = (time.monotonic() - started) * 1000
+                telemetry.capture(validation_status="ok", latency_ms=latency)
+                telemetry.emit(
+                    "model_completed",
+                    span_id=model_span,
+                    stage=stage,
+                    model=name,
+                    outcome="ok",
+                    duration_ms=latency,
+                    input_tokens=review.input_tokens,
+                )
                 return review
+        telemetry.emit(
+            "model_completed",
+            span_id=model_span,
+            stage=stage,
+            model=name,
+            outcome=outcome,
+            error=detail,
+            duration_ms=max(0, time.time() - row["started_at"]) * 1000,
+        )
         errors.append(f"{stage} {name}: {detail}")
         if outcome in ("rejected", "interrupted"):
             break
