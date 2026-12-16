@@ -18,3 +18,9 @@ var/
 .DS_Store
 *.worker.lock
 .idea/
+
+frontend/node_modules/
+frontend/test-results/
+frontend/playwright-report/
+*.bench.lock
+*.heartbeat
