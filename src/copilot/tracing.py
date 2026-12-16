@@ -91,7 +91,8 @@ def provider(endpoint: str) -> TracerProvider:
             }
         ),
     )
-    result.add_span_processor(BatchSpanProcessor(exporter(endpoint)))
+    if endpoint:
+        result.add_span_processor(BatchSpanProcessor(exporter(endpoint)))
     return result
 
 
@@ -99,8 +100,10 @@ def provider(endpoint: str) -> TracerProvider:
 def _export_span(
     name: str, kind: str, run_id: str | None = None, **attributes: str | int
 ) -> Iterator[None]:
-    endpoint = os.environ.get("OTEL_EXPORTER_OTLP_ENDPOINT")
-    if not endpoint:
+    from .telemetry import option
+
+    endpoint = os.environ.get("OTEL_EXPORTER_OTLP_ENDPOINT", "")
+    if not endpoint and not option("console"):
         yield
         return
     context: Context | None = None
@@ -183,7 +186,9 @@ def node(fn: Callable[P, T]) -> Callable[P, T]:
     def wrapped(*args: P.args, **kwargs: P.kwargs) -> T:
         state = args[0]
         assert isinstance(state, dict)
-        with span(fn.__name__, "CHAIN", state["run_id"]):
+        from .telemetry import measure
+
+        with span(fn.__name__, "CHAIN", state["run_id"]), measure(fn.__name__):
             return fn(*args, **kwargs)
 
     return wrapped

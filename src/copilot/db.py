@@ -20,7 +20,7 @@ def schema_text(name: str = "001_initial.sql") -> str:
     )
 
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 
 @contextmanager
@@ -54,6 +54,11 @@ def open_db(path: Path) -> Iterator[sqlite3.Connection]:
                     version = 1
                 if version == 1:
                     db.execute(schema_text("002_login_limits.sql"))
+                    version = 2
+                if version == 2:
+                    for statement in schema_text("003_console.sql").split(";"):
+                        if statement.strip():
+                            db.execute(statement)
                     db.execute(f"PRAGMA user_version={SCHEMA_VERSION}")
                 elif version != SCHEMA_VERSION:
                     raise ValueError(

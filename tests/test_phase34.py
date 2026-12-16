@@ -36,7 +36,7 @@ def test_concurrent_first_open(tmp_path: Path) -> None:
         for index in range(4):
             assert (
                 list(pool.map(initialize, [tmp_path / f"{index}.db"] * 6))
-                == [(2, "wal")] * 6
+                == [(3, "wal")] * 6
             )
 
 
