@@ -107,3 +107,26 @@ def test_replay_uses_original_read_budget(monkeypatch: pytest.MonkeyPatch) -> No
     result = investigate(case, reads)
     assert result.settlement == case.settlement
     assert FaultPolicy.from_saved(current.model_dump_json()) == current
+
+
+def test_read_budget_survives_restart_and_is_independent_of_model_recovery() -> None:
+    old = FaultPolicy.from_saved('{"healing":false,"read_attempts":6}')
+    assert old.read_limit == 1
+    assert FaultPolicy(healing=True, retry_reads=False).read_limit == 1
+    independent = FaultPolicy(healing=False, retry_reads=True, read_attempts=4)
+    assert FaultPolicy.from_saved(independent.model_dump_json()).read_limit == 4
+    with pytest.raises(ValidationError):
+        FaultPolicy.model_validate({"retry_reads": "false"})
+
+
+def test_transient_retries_cannot_invoke_writes_or_swallow_invalid_data() -> None:
+    session = ReadSession("SC-01", FaultPolicy(healing=False, retry_reads=True))
+    write = Mock(__name__="rerun_job")
+    with pytest.raises(ValueError, match="Unregistered read"):
+        session.read(write, "job")
+    write.assert_not_called()
+    bad = Mock(__name__="get_job_status", return_value={"status": "unknown"})
+    with pytest.raises(ValidationError):
+        session.read(bad, "job")
+    bad.assert_called_once()
+    assert not session.events

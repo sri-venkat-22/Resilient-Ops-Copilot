@@ -73,7 +73,12 @@ def main() -> None:
     run.add_argument(
         "--no-healing",
         action="store_true",
-        help="try each read and the primary diagnosis once, with model recovery disabled",
+        help="disable model recovery and default to a single attempt per read",
+    )
+    run.add_argument(
+        "--retry-reads",
+        action=argparse.BooleanOptionalAction,
+        help="override retries for transient investigation reads independently of model recovery",
     )
     decision = commands.add_parser(
         "decide", help="approve or reject a reviewed proposal"
@@ -207,6 +212,7 @@ def main() -> None:
                         seed=args.seed,
                         fault_rate=args.fault_rate,
                         healing=not args.no_healing,
+                        retry_reads=args.retry_reads,
                         read_attempts=args.read_attempts,
                     ),
                 )

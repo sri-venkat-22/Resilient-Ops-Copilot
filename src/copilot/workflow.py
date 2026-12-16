@@ -371,6 +371,8 @@ def enqueue(
     if policy.read_attempts == DEFAULT_READ_ATTEMPTS:
         # Retain the request identity of callers using the server defaults.
         del inputs["read_attempts"]
+    if policy.retry_reads is None:
+        del inputs["retry_reads"]
     request_hash = hashlib.sha256(
         json.dumps(inputs, sort_keys=True).encode()
     ).hexdigest()

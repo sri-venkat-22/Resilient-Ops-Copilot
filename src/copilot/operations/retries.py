@@ -23,9 +23,16 @@ class FaultPolicy(Record):
     seed: int = 0
     fault_rate: float = Field(default=0, ge=0, le=1, allow_inf_nan=False)
     healing: bool = True
+    # Unset preserves the combined switch of existing runs and --no-healing.
+    retry_reads: bool | None = None
     read_attempts: int = Field(
         default=DEFAULT_READ_ATTEMPTS, ge=1, le=DEFAULT_READ_ATTEMPTS
     )
+
+    @property
+    def read_limit(self) -> int:
+        enabled = self.healing if self.retry_reads is None else self.retry_reads
+        return self.read_attempts if enabled else 1
 
     @classmethod
     def from_saved(cls, raw: str) -> "FaultPolicy":
@@ -60,7 +67,7 @@ class ReadSession:
         )
         self.calls[name] += 1
         call = self.calls[name]
-        limit = self.policy.read_attempts if self.policy.healing else 1
+        limit = self.policy.read_limit
         for attempt in range(1, limit + 1):
             key = json.dumps([self.policy.seed, self.scenario_id, name, call, attempt])
             sample = int.from_bytes(hashlib.sha256(key.encode()).digest()[:8], "big")
