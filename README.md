@@ -2,6 +2,67 @@
 
 SC-01 simulates an overnight settlement failure with 1,240 pending trades. The CLI investigates the missing exchange file, observes its arrival, and saves an RB-07 rerun proposal for an operator. Each run has its own mock job and batch.
 
+## Run the browser console
+
+The simulation console shares the CLI's local SQLite database and LangGraph checkpoints. All actions affect synthetic settlement jobs. Use Python 3.11, uv, Node 22.14 or newer and npm.
+
+```sh
+uv sync --frozen
+npm --prefix frontend ci
+npm --prefix frontend run build
+uv run copilot create-user night-operator
+uv run copilot web
+```
+
+Create the account once. Open [Resilient Ops Copilot](http://127.0.0.1:8000/console/) and sign in. The [approval desk](http://127.0.0.1:8000/) still works. To create a read-only account, run `uv run copilot create-user reviewer --role auditor`. For an isolated database, export `APP_DB_PATH="$PWD/var/console/app.db"` before creating users and starting the server. On first open the application upgrades the incident database to schema 3. Back up existing databases and checkpoints together before upgrading.
+
+For frontend development, keep FastAPI on port 8000. Run `npm --prefix frontend run dev` and use [the Vite console](http://127.0.0.1:5173/console/). The dev server proxies the API and event stream. Rebuild the bundle and restart FastAPI after the first production build. Keep the browser, cookies and API on one origin.
+
+### Try a settlement recovery
+
+1. Open **Scenario catalog**. Inspect SC-01, read the failure log and select **Simulate**. The initial view excludes future observations and grading keys.
+2. Choose deterministic mode for an offline run. For Live AI, start Ollama and install `qwen2.5:3b`, `qwen2.5:1.5b` and `all-minilm` using `ollama pull`. Check **Settings** for model availability, worker heartbeat and database health. Change the server endpoint with `OLLAMA_BASE_URL`. Browser defaults stay on the current device. The worker saves model, fallback, memory, prompt, fault and retry settings for each run.
+3. For the full walkthrough choose Qwen 3B, enable memory and self-healing, select the tool timeout fault and opt into **Capture LLM exchange**. Start the run. Open a workflow node to see evidence and timings. The event console records attempts, checkpoints, errors and model usage. Refreshing replays the log. A dropped connection resumes after the last received ID.
+4. In **AI inspector**, choose the model attempt and review its prompts, request, raw response, findings, validation and timing. The request and response tabs preserve the Ollama HTTP bodies. Headers are excluded. Synthetic failures before transmission have no wire response. Operators can view or export captures. Capture is off by default, separately enabled per run and retained for seven days by default. Set `CAPTURE_RETENTION_DAYS` on the web service to adjust the window. Expired captures are removed at startup, hourly and on access. Operational evidence, parsed diagnoses and audit records remain in the incident log.
+5. Return to the simulation. Review arguments, prerequisites, evidence and the proposal hash. Approve only the intended revision. A verified SC-01 rerun settles 1,240 trades with one receipt. A rejection leaves the batch untouched. Runs with conflicting evidence or missing prerequisites escalate. The report and trace remain accessible in **Run history**.
+6. Run SC-01 again and open **Agent memory**. The worker indexes eligible reports during retrieval. The explorer distinguishes low similarity, inclusion and exclusion due to token limits. **Fault injection** also supports temporary tool failure, malformed output, primary outage, missing input, changed prerequisites, checkpoint interruption and incomplete settlement. Interruption exits after the investigation checkpoint. The next worker pass resumes it.
+7. Open **Model comparison** or **Evaluations**. Choose a case, the full catalog, or the 100-case A–E matrix. Review the metrics and expand individual cases. Export JSON for complete results or CSV for tabular analysis. Partial exports contain completed cases only.
+
+### Benchmark isolation and observability
+
+The **Five-batch matrix** lets you choose how to handle transient investigation failures. Both profiles use the same five batches, 20 scenarios, prompts, seed 42, grader and approval checks. B and D disable model repair, fallback and circuit recovery. C and D inject timeouts on 30% of read attempts by probability.
+
+| Read policy | Attempts per read | What the comparison measures |
+|---|---|---|
+| Retry transient reads in all batches (default) | Up to six in A–E | Model recovery on versus off with the same read budget |
+| Original control | Up to six in A, C and E. One in B and D | Combined effect of read retries and model recovery |
+
+Use **Original control** for comparison with the historical matrix. Existing jobs retain their original policy on restart. The separate **Self-healing on vs off** comparison still disables both mechanisms in its control. The results table reports the read limit and model recovery separately. Correct escalations count toward the grader pass rate. Always check the recommendation and blocked-action metrics separately.
+
+The console runs the shared workflow and grades terminal results with `evaluation.runner.grade_run` and the batch definitions in `evaluation.matrix.BATCHES`. A benchmark subprocess creates its own temporary incident database, checkpoint database and vector index for every case. Only that isolated case can receive an automated test approval. The memory comparison prepares an identical deterministic history for each arm. Benchmark progress persists between cases, so an interrupted job resumes from the last saved case. The original manual CLI matrix, its frozen manifests and its review process are unchanged. Keep the private grading keys under `evaluation/ground_truth` or set `EVALUATION_KEYS_PATH` on the benchmark worker.
+
+Dashboard rates use recorded attempts. AI success requires a valid model attempt accepted by prerequisite checks. Recovery success uses terminal approved proposals with a verified receipt. Resolution time includes the wait for a decision. A dash indicates insufficient data. Activity buckets use UTC dates. Benchmark latency covers the case from enqueue through terminal report, excluding setup and memory warm-up.
+
+Trace and span IDs are available in the console. Set `OTEL_EXPORTER_OTLP_ENDPOINT` and `PHOENIX_API_KEY` for Phoenix export. Set `PHOENIX_TRACE_URL` to a browser-accessible URL with a literal `{trace_id}` placeholder. In Compose use `PHOENIX_TRACE_BASE` up to and including the final `/traces/` slash. Use your Phoenix project ID and mapped port. The Compose benchmark service alone among the console services mounts the private keys. Its durable job records live on the same state volume as the web server.
+
+### Verify the console
+
+See the [ten-phase verification checklist and live benchmark results](docs/evaluation/console-verification.md). The browser matrix uses isolated test approvals. The historical operator-reviewed release figures below come from a separate experiment.
+
+```sh
+uv run ruff format --check && uv run ruff check && uv run mypy
+uv run pytest -q
+npm --prefix frontend run build
+npm --prefix frontend test
+cd frontend
+npx playwright install chromium
+npm run e2e
+LIVE_OLLAMA=1 npm run e2e
+```
+
+Playwright starts a loopback-only server on port 8176 with temporary accounts and databases. The live tests require both Qwen models and MiniLM. They cover prompt capture, approval, retrieval across scenarios, rejection, model fallback, comparison and report downloads.
+
+
 ## Week 1 scenario catalog
 
 SC-01 through SC-20 exercise eight runbooks. Each case uses a fresh mock world, observed control readings, and the same CLI decision and reporting path. List all cases with `uv run copilot catalog`. Pass any listed ID to `copilot inspect` or `copilot run`.
@@ -121,9 +182,16 @@ Start the service with `uv run copilot web` after creating an account. All paths
 | Method and path | Contract |
 | --- | --- |
 | `POST /sessions` | Send a JSON username and password. Keep the session cookie and the returned `csrf_token`. |
+| `GET /sessions/current` | Restore the current user's role, username and CSRF token. |
+| `GET /dashboard/stats`, `GET /models`, `GET /prompts` | Inspect counts, rates, installed models, worker availability and versioned instructions. |
+| `GET /scenarios/{id}`, `GET /runbooks`, `GET /runbooks/{id}` | Inspect initial observations and public runbooks. |
+| `GET /runs/{id}/stream` | Server-sent events. Resume with `Last-Event-ID` or the `after` query parameter. |
+| `GET /runs/{id}/tools`, `GET /runs/{id}/memory`, `GET /memory` | Read tool attempts, retrieval context and eligible summaries. |
+| `GET /runs/{id}/llm-exchanges` | Read captured Ollama bodies by attempt as an operator. |
+| `GET /evaluations`, `GET /evaluations/{id}`, `POST /evaluations` | Read jobs and results. Operators may queue an isolated benchmark with CSRF protection. For `mode="matrix"` choose `matrix_reads="bounded"` (default) or `"linked"` (original control). |
 | `DELETE /sessions/current` | Revoke the current cookie with the `X-CSRF-Token` header. |
 | `GET /scenarios`, `GET /runs` | Both roles can list fixtures and recent runs. |
-| `POST /runs` | Operators send `scenario_id`, optional `prompt_version`, `fault_rate`, `healing` and `seed`, an `Idempotency-Key` and the CSRF header. |
+| `POST /runs` | Operators send `scenario_id`, optional `model` (null for deterministic or omit for the server default), `fallback`, `memory`, `capture`, `prompt_version`, `fault`, `fault_rate`, `read_attempts`, `healing`, `retry_reads` and `seed`, an `Idempotency-Key` and the CSRF header. |
 | `GET /runs/{id}` | Read the status and current proposal, including its revision, full hash, prerequisites and evidence IDs. |
 | `GET /runs/{id}/events?after=42` | Returns events in ascending ID order. Pass the last returned ID for the next page. |
 | `POST /runs/{id}/decisions` | Operators send the returned `proposal_id` (the proposal’s `id`), full `hash`, and `approve` or `reject` in `decision`, with the CSRF header. |
@@ -137,6 +205,8 @@ Creation keys belong to the signed-in operator. Repeating a request returns its 
 Choose a diagnosis prompt with `--prompt-version v1` (the default) or `v2`. Each request saves the selected YAML instructions and fault policy in SQLite so a resumed worker uses the same settings. The report includes the prompt version and SHA-256 of its system text.
 
 `--fault-rate` sets the timeout probability for each investigation read attempt. It defaults to zero. The seed, scenario ID, tool name, logical call number and attempt number determine the fault schedule. Injected timeouts happen before the tool reads the fixture, so a retry cannot advance simulated file arrival. New runs allow up to six attempts per transient read, with waits of 0.5, 1, 2, 2 and 2 seconds. The run stores the limit. Use `--read-attempts 3` to reproduce the original three-attempt policy. Use `--no-healing` for a single attempt. The incident timeline records each attempt and successful observation.
+
+For an individual simulation, **Read retries** follows **Self-healing** unless explicitly overridden. With `--no-healing --retry-reads` the agent retries temporary read failures while making only one model attempt. Use `--no-retry-reads` to force single reads. The API accepts `retry_reads` as a boolean, with omission or null preserving the combined switch. Only registered investigation reads can retry on timeout or temporary unavailability. Exhaustion stops the investigation before any proposal. Model validation, prerequisite checks, approval and execution stay independent of this setting.
 
 With the local Ollama models installed as described above, replay both selected seeds with the original three-attempt policy in disposable databases. The demo records a fixture approval for the recovered proposal.
 
@@ -215,9 +285,9 @@ The first command advances five batches of 20 live runs. The review command disp
 
 ## Containers and recovery
 
-`docker compose build` creates the shared web/worker image. For the first start, run `docker compose up -d phoenix`, sign in to [local Phoenix](http://127.0.0.1:6006), and create a Phoenix API key with access to ingest and read project traces. Set `PHOENIX_API_KEY` in the Compose project’s local `.env`. Run `docker compose up -d worker web` and `docker compose run --rm web create-user night-operator`. Export the same key in the shell when reading traces with the host CLI or archiving the matrix. Runtime state and Phoenix use separate named volumes. With Colima, set `CONTAINER_OLLAMA_BASE_URL=http://host.lima.internal:11434`. The evaluator profile mounts the grading keys read-only. The web and worker images contain the public simulation data. Use `docker compose exec worker python -c 'import os,httpx; print(httpx.get(os.environ["OLLAMA_BASE_URL"]+"/api/tags").status_code)'` to test host connectivity.
+`docker compose build` creates the shared web/worker image. For the first start, run `docker compose up -d phoenix`, sign in to [local Phoenix](http://127.0.0.1:6006), and create a Phoenix API key with access to ingest and read project traces. Set `PHOENIX_API_KEY` in the Compose project’s local `.env`. Run `docker compose up -d worker benchmarks web` and `docker compose run --rm web create-user night-operator`. Export the same key in the shell when reading traces with the host CLI or archiving the matrix. Runtime state and Phoenix use separate named volumes. With Colima, set `CONTAINER_OLLAMA_BASE_URL=http://host.lima.internal:11434`. The evaluator profile mounts the grading keys read-only. The web and worker images contain the public simulation data. Use `docker compose exec worker python -c 'import os,httpx; print(httpx.get(os.environ["OLLAMA_BASE_URL"]+"/api/tags").status_code)'` to test host connectivity.
 
-For an offline backup, stop intake and the worker before copying the database pair. Run `scripts/backup.sh APP_DB CHECKPOINT_DB NEW_ARCHIVE_DIR` and `scripts/restore.sh ARCHIVE_DIR NEW_STATE_DIR`. The restore verifies snapshot digests and SQLite integrity before publishing the restored directory. Point both database settings at that directory and run the worker. Verified memory is rebuilt from reports and seeds.
+For an offline backup, stop intake, the incident worker and the benchmark worker before copying the database pair. Run `scripts/backup.sh APP_DB CHECKPOINT_DB NEW_ARCHIVE_DIR` and `scripts/restore.sh ARCHIVE_DIR NEW_STATE_DIR`. The restore verifies snapshot digests and SQLite integrity before publishing the restored directory. Point both database settings at that directory and run the worker. Verified memory is rebuilt from reports and seeds. Protect backups like the live database because they may include retained model captures and user sessions.
 
 ## Phase 6 final evaluation
 

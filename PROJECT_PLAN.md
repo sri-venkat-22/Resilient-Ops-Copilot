@@ -1,5 +1,7 @@
 # Resilient Ops Copilot — architecture and five-week build plan
 
+The [ten-phase browser console checklist](docs/evaluation/console-verification.md) covers the subsequent frontend work, live evaluation and deployment checks. The original architecture plan follows.
+
 Build one simulated settlement incident from alert to verified recovery, then use the same workflow for the other 19 cases. The eight phases below describe the design. **Phase 6 is the actual build order**. Start with its first row.
 
 [Assignment brief](<Track 1 Agentic Harness Engineering.docx>)
