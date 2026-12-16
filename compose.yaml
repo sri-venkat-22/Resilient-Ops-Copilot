@@ -19,13 +19,24 @@ services:
     environment:
       <<: *settings
       EXTERNAL_WORKER: "1"
+      EXTERNAL_BENCHMARK: "1"
+      CAPTURE_RETENTION_DAYS: ${CAPTURE_RETENTION_DAYS:-7}
+      PHOENIX_TRACE_URL: "${PHOENIX_TRACE_BASE:-http://127.0.0.1:${PHOENIX_PORT:-6006}/projects/UHJvamVjdDoy/traces/}{trace_id}"
       WEB_HOST: 0.0.0.0
     command: ["web"]
+    depends_on: [worker, benchmarks]
     ports: ["127.0.0.1:${WEB_PORT:-8000}:8000"]
   worker:
     <<: *runtime
     stop_grace_period: 7m
     command: ["worker","--serve"]
+  benchmarks:
+    <<: *runtime
+    entrypoint: ["python", "-m", "evaluation.background"]
+    environment:
+      <<: *settings
+      EVALUATION_KEYS_PATH: /keys
+    volumes: ["state:/state","./evaluation/ground_truth:/keys:ro"]
   phoenix:
     image: arizephoenix/phoenix:version-22.2.0
     ports: ["127.0.0.1:${PHOENIX_PORT:-6006}:6006"]

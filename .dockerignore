@@ -15,3 +15,14 @@
 
 evaluation/ground_truth/
 evaluation/*.json
+
+!frontend/
+!frontend/package*.json
+!frontend/index.html
+!frontend/tsconfig.json
+!frontend/vite.config.ts
+!frontend/src/
+!frontend/src/**
+frontend/dist/
+frontend/node_modules/
+frontend/test-results/

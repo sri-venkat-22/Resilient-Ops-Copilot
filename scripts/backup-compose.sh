@@ -10,11 +10,16 @@ compose() { if command -v docker-compose >/dev/null; then docker-compose "$@"; e
 temp=$(mktemp -d)
 worker=$(compose ps -q worker)
 web=$(compose ps -q web)
+benchmarks=$(compose ps -q benchmarks)
 test -n "$worker" && test -n "$web" || { echo "Start both services before capture" >&2; exit 1; }
 trap 'rm -rf "$temp"' EXIT
-resume() { compose start worker web >&2; }
+resume() {
+    if test -n "$benchmarks"; then compose start benchmarks >&2; fi
+    compose start worker web >&2
+}
 trap 'resume; rm -rf "$temp"' EXIT
 compose stop web >&2
+if test -n "$benchmarks"; then compose stop benchmarks >&2; fi
 compose stop worker >&2
 test "$(docker inspect -f '{{.State.ExitCode}}' "$worker")" = 0
 image=$(docker inspect -f '{{.Image}}' "$worker")
