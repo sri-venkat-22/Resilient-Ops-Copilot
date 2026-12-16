@@ -1,7 +1,11 @@
 """Server-rendered review of durable incidents in the local database."""
 
+import os
 import secrets
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from pathlib import Path
+from threading import Event, Thread
 from typing import Any, Literal
 
 from fastapi import BackgroundTasks, FastAPI, Form, HTTPException, Request
@@ -9,7 +13,10 @@ from fastapi.responses import JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
+from evaluation.background import serve
+
 from ..db import open_db
+from ..telemetry import prune
 from ..workflow import decide, report, work
 from . import auth
 from .api import api_router
@@ -21,11 +28,39 @@ ROOT = Path(__file__).parent
 
 def create_app(db_path: Path) -> FastAPI:
     worker = Worker(db_path)
-    app = FastAPI(
-        lifespan=worker.lifespan, docs_url=None, redoc_url=None, openapi_url=None
-    )
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        with open_db(db_path) as db:
+            prune(db)
+        stop = Event()
+
+        def retention() -> None:
+            while not stop.wait(3600):
+                with open_db(db_path) as db:
+                    prune(db)
+
+        cleaner = Thread(target=retention, daemon=True)
+        thread = Thread(target=serve, args=(db_path, stop), daemon=True)
+        async with worker.lifespan(app):
+            cleaner.start()
+            if os.getenv("EXTERNAL_BENCHMARK") != "1":
+                thread.start()
+            try:
+                yield
+            finally:
+                stop.set()
+                cleaner.join(timeout=2)
+                if thread.is_alive():
+                    thread.join(timeout=2)
+
+    app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     app.include_router(api_router(db_path, worker))
     templates = Jinja2Templates(directory=ROOT / "templates")
+    bundle = ROOT / "console"
+    if not bundle.is_dir():
+        bundle = ROOT.parents[2] / "frontend" / "dist"
+    templates.env.globals["has_console"] = (bundle / "index.html").is_file()
     app.mount("/static", StaticFiles(directory=ROOT / "static"), name="static")
 
     def render(
@@ -158,4 +193,6 @@ def create_app(db_path: Path) -> FastAPI:
             background.add_task(resume, run_id)
         return RedirectResponse(f"/runs/{run_id}", 303)
 
+    if templates.env.globals["has_console"]:
+        app.mount("/console", StaticFiles(directory=bundle, html=True), name="console")
     return app

@@ -9,6 +9,7 @@
         <header>
             <nav>
                 <a class="brand" href="/">Resilient Ops</a><span class="desk">Approval desk</span>
+            {% if has_console %}<a class="console" href="/console/">Simulation console</a>{% endif %}
             {% if user %}<form class="account" action="/logout" method="post"><span>{{ user.username }}</span><input type="hidden" name="csrf" value="{{ user.csrf }}"><button>Sign out</button></form>{% endif %}</nav></header>
             <main>
                 {% block body %}{% endblock %}
